@@ -10,6 +10,7 @@ import {
 import axiosInstance from '@/utils/axiosCache'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
 import { GetStaticProps } from 'next'
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 export const getStaticProps: GetStaticProps = async () => {
@@ -124,6 +125,13 @@ export default function Prereqs({
                         className="input input-secondary w-full max-w-xs"
                         onChange={e => setSearch(e.target.value)}
                     />
+
+                    <Link
+                        href="/courses/prereqs/cascade"
+                        className="btn btn-outline btn-secondary btn-sm mt-4"
+                    >
+                        Failed a course? See everything it blocks →
+                    </Link>
                 </div>
             </div>
             <div className="flex flex-col md:flex-row justify-center gap-3 md:gap-6 mb-2 text-xs md:text-sm mt-8 bg-base-300/50 rounded-lg py-4 px-4 md:px-6 w-fit mx-auto max-w-full md:max-w-none">

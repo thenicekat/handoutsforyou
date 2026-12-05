@@ -280,6 +280,11 @@ export const metaConfigs: Record<string, MetaConfig> = {
         description:
             'Find out what you need to have studied formally beforehand to take any particular course.',
     }),
+    'courses/prereqs/cascade': createMeta({
+        title: 'Prereq Cascade.',
+        description:
+            'See every course a failed or pending course blocks, level by level, and everything a course needs.',
+    }),
     'courses/grading': createMeta({
         title: 'Course Grading.',
         description:
