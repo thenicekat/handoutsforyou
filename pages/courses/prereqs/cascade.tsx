@@ -24,12 +24,10 @@ export const getStaticProps: GetStaticProps = async () => {
     return { props: { prereqs } }
 }
 
+// Levels are longest-path depths (the order you must take courses in), so a
+// direct prereq that another prereq also needs sits further back.
 const levelLabel = (kind: 'blocks' | 'needs', depth: number) =>
-    kind === 'blocks'
-        ? `+${depth} semester${depth > 1 ? 's' : ''} later`
-        : depth === 1
-          ? 'Direct prereqs'
-          : `${depth} steps back`
+    `${depth} semester${depth > 1 ? 's' : ''} ${kind === 'blocks' ? 'later' : 'before'}`
 
 const CourseChip = ({
     g,
