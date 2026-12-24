@@ -69,23 +69,29 @@ export const monitorSuspiciousActivity = () => {
     }
 
     // Monitor rapid clicking
-    document.addEventListener('click', () => {
+    const onClick = () => {
         clickCount++
         if (clickCount > 50) {
             console.warn('Suspicious activity detected: Rapid clicking')
             // You could redirect or block the user here
         }
-    })
+    }
 
     // Monitor rapid key pressing
-    document.addEventListener('keypress', () => {
+    const onKeyPress = () => {
         keyPressCount++
         if (keyPressCount > 100) {
             console.warn('Suspicious activity detected: Rapid key pressing')
             // You could redirect or block the user here
         }
-    })
+    }
 
-    // Reset counters every time window
-    setInterval(resetCounters, timeWindow)
+    document.addEventListener('click', onClick)
+    document.addEventListener('keypress', onKeyPress)
+    const timer = window.setInterval(resetCounters, timeWindow)
+    return () => {
+        window.clearInterval(timer)
+        document.removeEventListener('click', onClick)
+        document.removeEventListener('keypress', onKeyPress)
+    }
 }
