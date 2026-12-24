@@ -20,8 +20,10 @@
 
 ### Dependencies.
 
+- Use Node.js 22 or later.
 - First install the dependencies by using pnpm after installing [pnpm](https://pnpm.io/installation)
 - This is essentially installing all the libraries needed for this website to run.
+- The targeted `minimatch` and `rimraf` pnpm overrides address transitive security advisories. Review and remove them when their parent packages adopt patched versions.
 
 ```bash
 pnpm install
