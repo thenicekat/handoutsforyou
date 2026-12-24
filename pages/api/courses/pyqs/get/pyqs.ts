@@ -5,15 +5,22 @@ export default withUser('GET', async (req, res) => {
     try {
         const { courseId } = req.query
 
-        if (!courseId) {
+        if (
+            typeof courseId !== 'string' ||
+            !/^[a-zA-Z0-9_-]+$/.test(courseId)
+        ) {
             return res
                 .status(400)
                 .json({ error: true, message: 'Course ID is required' })
         }
 
-        const pyqs = await googleDriveService.getPYQsForCourse(
-            courseId as string
-        )
+        const root = process.env.GOOGLE_DRIVE_PYQS_FOLDER_ID
+        if (!root) throw new Error('Missing PYQ folder')
+        const pyqs = await googleDriveService.getPYQsForCourse(courseId, root)
+        if (!pyqs)
+            return res
+                .status(404)
+                .json({ error: true, message: 'Course not found' })
 
         res.status(200).json({
             error: false,

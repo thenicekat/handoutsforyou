@@ -11,6 +11,7 @@ export const config = {
 }
 
 export default withUser('POST', async (req, res, { email }) => {
+    const temporaryFiles: string[] = []
     try {
         const rootFolderId = process.env.GOOGLE_DRIVE_PYQS_FOLDER_ID
 
@@ -36,6 +37,7 @@ export default withUser('POST', async (req, res, { email }) => {
             },
         })
 
+        form.on('fileBegin', (_, file) => temporaryFiles.push(file.filepath))
         const [fields, files] = await form.parse(req)
 
         const course = Array.isArray(fields.course)
@@ -71,33 +73,26 @@ export default withUser('POST', async (req, res, { email }) => {
             courseFolderId
         )
 
-        const uploadedResults = []
-
         for (const file of fileList) {
-            const fileBuffer = fs.readFileSync(file.filepath)
-
-            const uploadedFile = await googleDriveService.uploadFile(
+            await googleDriveService.uploadFile(
                 file.originalFilename || file.newFilename,
-                fileBuffer,
+                fs.createReadStream(file.filepath),
                 pyqsFolderId,
                 file.mimetype || 'application/pdf'
             )
-
-            fs.unlinkSync(file.filepath)
-            uploadedResults.push(uploadedFile)
         }
 
         await trackContribution({
             email: email,
             contribution_type: 'course_pyq',
-            count: uploadedResults.length,
+            count: fileList.length,
         })
 
         res.status(200).json({
             error: false,
             message: 'PYQ uploaded successfully',
             data: {
-                filesCount: uploadedResults.length,
+                filesCount: fileList.length,
                 course,
                 year,
             },
@@ -108,5 +103,15 @@ export default withUser('POST', async (req, res, { email }) => {
             error: true,
             message: 'Failed to upload PYQ: ' + error,
         })
+    } finally {
+        await Promise.all(
+            temporaryFiles.map(path =>
+                fs.promises
+                    .rm(path, { force: true })
+                    .catch(error =>
+                        console.error('Temporary file cleanup failed', error)
+                    )
+            )
+        )
     }
 })

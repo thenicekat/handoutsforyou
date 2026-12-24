@@ -1,10 +1,11 @@
 import { axiosInstance } from '@/utils/axiosCache'
 import { useEffect, useMemo, useState } from 'react'
 
-export function useCourses() {
+export function useCourses(enabled = true) {
     const [courses, setCourses] = useState<string[]>([])
 
     useEffect(() => {
+        if (!enabled) return
         axiosInstance
             .get('/api/constants/courses')
             .then(res => {
@@ -13,15 +14,16 @@ export function useCourses() {
                 }
             })
             .catch(() => {})
-    }, [])
+    }, [enabled])
 
     return courses
 }
 
-export function useProfNames() {
+export function useProfNames(enabled = true) {
     const [profNames, setProfNames] = useState<string[]>([])
 
     useEffect(() => {
+        if (!enabled) return
         axiosInstance
             .get('/api/constants/profs')
             .then(res => {
@@ -30,7 +32,7 @@ export function useProfNames() {
                 }
             })
             .catch(() => {})
-    }, [])
+    }, [enabled])
 
     return profNames
 }
