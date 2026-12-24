@@ -74,9 +74,9 @@ export default function StarPrompt({ setStarCount }: Props) {
                         href="https://x.com/seasaltenjoyer"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-center text-sm text-white hover:underline"
+                        className="bg-gradient-to-r from-zinc-700 to-zinc-900 border border-white text-center text-white font-semibold py-2 px-4 rounded-lg hover:scale-105 transition-transform"
                     >
-                        Follow @seasaltenjoyer on X
+                        Follow on X
                     </a>
 
                     <button
