@@ -1,14 +1,8 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { CONFESSION_REPLIES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    const { email } = await getUser(req, res)
+export default withUser('POST', async (req, res, { email }) => {
     const { confessionId, content } = req.body
 
     if (!confessionId) {
@@ -52,4 +46,4 @@ export default async function handler(
         message: 'Reply added successfully',
         error: false,
     })
-}
+})

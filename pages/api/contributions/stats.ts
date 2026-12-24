@@ -1,22 +1,8 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { CONTRIBUTIONS, PS1_RESPONSES, PS2_RESPONSES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    await getUser(req, res)
-    if (req.method !== 'GET') {
-        res.status(405).json({
-            message: 'Method not allowed',
-            error: true,
-        })
-        return
-    }
-
+export default withUser('GET', async (req, res) => {
     try {
         const [
             { data: totalData, error: totalError },
@@ -94,4 +80,4 @@ export default async function handler(
             error: true,
         })
     }
-}
+})

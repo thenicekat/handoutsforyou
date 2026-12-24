@@ -1,15 +1,9 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { COURSE_GRADING } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
+export default withUser('GET', async (req, res) => {
     const { course, prof } = req.query
-    await getUser(req, res)
 
     if (!course && !prof) {
         const { data, error } = await supabase
@@ -98,4 +92,4 @@ export default async function handler(
             return
         }
     }
-}
+})

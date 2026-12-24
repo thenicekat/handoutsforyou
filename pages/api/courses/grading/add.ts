@@ -1,22 +1,16 @@
 import { departments } from '@/config/departments'
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { COURSE_GRADING } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
 import { trackContribution } from '@/utils/trackContribution'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
+export default withUser('POST', async (req, res, { email }) => {
     const depts: string[] = Object.values(departments)
         .flatMap((code: string) => code.split('/'))
         .map(code => code.trim())
         .filter(code => code.length > 0)
 
     const { course, dept, sem, prof, data, average_mark } = req.body
-    const { email } = await getUser(req, res)
 
     if (!course) {
         res.status(422).json({
@@ -147,4 +141,4 @@ export default async function handler(
         })
         return
     }
-}
+})

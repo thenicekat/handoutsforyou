@@ -1,8 +1,6 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { PS1_RESPONSES, PS2_RESPONSES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
 type RequestData = {
     id: number
@@ -20,11 +18,7 @@ type RequestData = {
     public: number
 }
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    const { email } = await getUser(req, res)
+export default withUser('POST', async (req, res, { email }) => {
     const reqBody: RequestData = req.body
 
     if (!email) {
@@ -167,4 +161,4 @@ export default async function handler(
         data: [],
         error: true,
     })
-}
+})

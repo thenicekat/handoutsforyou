@@ -1,7 +1,7 @@
+import { authOptions } from '@/utils/auth'
 import { capitalize } from '@/utils/constants'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { getServerSession } from 'next-auth/next'
-import { authOptions } from '../auth/[...nextauth]'
 
 type ResponseData = {
     message: string
@@ -34,6 +34,12 @@ export default async function handler(
     req: NextApiRequest,
     res: NextApiResponse<ResponseData>
 ) {
+    if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST')
+        return res
+            .status(405)
+            .json({ message: 'Method not allowed', error: true })
+    }
     const session = await getServerSession(req, res, authOptions)
     if (!session) {
         res.status(400).json({
@@ -42,7 +48,7 @@ export default async function handler(
         })
         return
     }
-    const { name, email } = session.user
+    const { name, email } = session.user ?? {}
     const { testimonial, userId } = req.body
 
     if (!testimonial) {
@@ -93,8 +99,8 @@ export default async function handler(
                     'X-Requested-With': 'XMLHttpRequest',
                 },
                 body: new URLSearchParams({
-                    user_name: capitalize(session.user.name),
-                    user_email: session.user.email,
+                    user_name: capitalize(name),
+                    user_email: email,
                     user_id: userId?.toString(),
                     comment: testimonial,
                 }).toString(),

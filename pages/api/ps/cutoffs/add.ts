@@ -1,8 +1,7 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData, PSCutoffRequest } from '@/types'
+import { PSCutoffRequest } from '@/types'
+import { withUser } from '@/utils/auth'
 import { PS1_RESPONSES, PS2_RESPONSES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
 const matchEmailIDNumber = (email: string, idNumber: string): string => {
     let uid = email.split('@')[0]
@@ -23,11 +22,7 @@ const matchEmailIDNumber = (email: string, idNumber: string): string => {
     return ''
 }
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    const { name, email } = await getUser(req, res)
+export default withUser('POST', async (req, res, { name, email }) => {
     const reqBody: PSCutoffRequest = req.body
 
     if (!email || !name) {
@@ -247,4 +242,4 @@ export default async function handler(
             }
         }
     }
-}
+})

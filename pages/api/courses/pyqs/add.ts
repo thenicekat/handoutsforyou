@@ -1,9 +1,8 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
+import { withUser } from '@/utils/auth'
 import { googleDriveService } from '@/utils/googleDrive'
 import { trackContribution } from '@/utils/trackContribution'
 import formidable, { Part } from 'formidable'
 import fs from 'fs'
-import { NextApiRequest, NextApiResponse } from 'next'
 
 export const config = {
     api: {
@@ -11,22 +10,15 @@ export const config = {
     },
 }
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse
-) {
-    const { email } = await getUser(req, res)
-    if (req.method !== 'POST') {
-        return res.status(405).json({ message: 'Method not allowed' })
-    }
-
+export default withUser('POST', async (req, res, { email }) => {
     try {
         const rootFolderId = process.env.GOOGLE_DRIVE_PYQS_FOLDER_ID
 
         if (!rootFolderId) {
-            return res
-                .status(500)
-                .json({ message: 'Google Drive PYQs folder ID not configured' })
+            return res.status(500).json({
+                error: true,
+                message: 'Google Drive PYQs folder ID not configured',
+            })
         }
 
         const form = formidable({
@@ -117,4 +109,4 @@ export default async function handler(
             message: 'Failed to upload PYQ: ' + error,
         })
     }
-}
+})
