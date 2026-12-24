@@ -3,18 +3,13 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
-import {
-    PlacementChroniclesByCampus,
-    ResourceByCategory,
-    SIChroniclesByCampus,
-} from '@/types'
-import { axiosInstance } from '@/utils/axiosCache'
+import { useResources } from '@/hooks/useResources'
+import { PlacementChroniclesByCampus, SIChroniclesByCampus } from '@/types'
 import { googleDriveService } from '@/utils/googleDrive'
 import { LinkIcon, PlusCircleIcon } from '@heroicons/react/24/solid'
 import { GetStaticProps } from 'next'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'react-toastify'
+import { useState } from 'react'
 
 export const getStaticProps: GetStaticProps = async () => {
     try {
@@ -35,24 +30,26 @@ export const getStaticProps: GetStaticProps = async () => {
             )
         }
 
-        const puChronicles = await googleDriveService.getPlacementChronicles(
-            placementChroniclesFolderId
-        )
-        const siChronicles =
-            await googleDriveService.getSIChronicles(siChroniclesFolderId)
+        const [puChronicles, siChronicles] = await Promise.all([
+            googleDriveService.getPlacementChronicles(
+                placementChroniclesFolderId
+            ),
+            googleDriveService.getSIChronicles(siChroniclesFolderId),
+        ])
 
         return {
             props: {
                 puChronicles,
                 siChronicles,
             },
-            revalidate: 24 * 3600, // Regenerate list of placement and SI chronicles every 12 hours.
+            revalidate: 24 * 3600, // Regenerate list of placement and SI chronicles every 24 hours.
         }
     } catch (error) {
         console.error('Error fetching placement chronicles:', error)
         return {
             props: {
                 puChronicles: {},
+                siChronicles: {},
                 error: 'Failed to fetch placement chronicles from Google Drive',
             },
             revalidate: 300, // Try again in 5 minutes on error.
@@ -70,61 +67,9 @@ export default function Placement({
     error?: string
 }) {
     const [input, setInput] = useState('')
-    const [filterQuery, setFilterQuery] = useState('')
-    const [isLoading, setIsLoading] = useState(false)
-    const [allResources, setAllResources] = useState<ResourceByCategory>({})
-    const [chroniclesLoading] = useState(false)
-
-    const resources = useMemo(() => {
-        if (!filterQuery) return allResources
-
-        const filteredResources: ResourceByCategory = {}
-        for (const key in allResources) {
-            const filtered = allResources[key].filter(resource =>
-                resource.name.toLowerCase().includes(filterQuery.toLowerCase())
-            )
-            if (filtered.length > 0) {
-                filteredResources[key] = filtered
-            }
-        }
-        return filteredResources
-    }, [allResources, filterQuery])
-
-    const fetchResources = async () => {
-        setIsLoading(true)
-        try {
-            const res = await axiosInstance.get('/api/zob/resources/get')
-            const data = res.data
-            if (!data.error) {
-                let resourcesByCategory: ResourceByCategory = {}
-                for (let i = 0; i < data.data.length; i++) {
-                    if (
-                        resourcesByCategory[data.data[i].category] === undefined
-                    ) {
-                        resourcesByCategory[data.data[i].category] = []
-                    }
-                    resourcesByCategory[data.data[i].category].push(
-                        data.data[i]
-                    )
-                }
-                setAllResources(resourcesByCategory)
-            } else {
-                toast.error('Error fetching resources')
-            }
-        } catch (error) {
-            console.error('Error fetching placement resources:', error)
-            toast.error('Failed to fetch resources')
-        }
-        setIsLoading(false)
-    }
-
-    const filterResources = () => {
-        setFilterQuery(input)
-    }
-
-    useEffect(() => {
-        fetchResources()
-    }, [])
+    const { resources, isLoading, setQuery } = useResources(
+        '/api/zob/resources/get'
+    )
 
     if (error) {
         return (
@@ -158,11 +103,14 @@ export default function Placement({
                             placeholder="Search..."
                             className="input input-secondary w-full max-w-xs m-3"
                             onChange={e => setInput(e.target.value)}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter') setQuery(input)
+                            }}
                         />
 
                         <button
                             className="btn btn-outline m-3"
-                            onClick={filterResources}
+                            onClick={() => setQuery(input)}
                         >
                             Filter
                         </button>
@@ -192,7 +140,7 @@ export default function Placement({
                 </div>
             </div>
 
-            {!isLoading && !chroniclesLoading ? (
+            {!isLoading ? (
                 <div className="place-items-center p-5 max-w-7xl mx-auto">
                     {Object.keys(resources)
                         .sort()

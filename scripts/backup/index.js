@@ -1,5 +1,6 @@
 const { createClient } = require('@supabase/supabase-js')
-const fs = require('fs')
+const { writeFile, rename, rm } = require('node:fs/promises')
+const { backupTable } = require('./table')
 const dotenv = require('dotenv')
 
 dotenv.config()
@@ -15,63 +16,51 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
 // Initialize Supabase client
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY)
 
-// Tables to back up
-const tablesToBackup = [
-    'course_reviews',
-    'course_resources',
-    'course_grading',
-    'higherstudies_resources',
-    'placement_ctcs',
-    'ps1_responses',
-    'ps1_reviews',
-    'ps2_responses',
-    'ps2_reviews',
-    'si_companies',
-]
+// Use stable ordering for tables without an id column.
+const tablesToBackup = {
+    course_reviews: ['created_at', 'course', 'prof', 'review'],
+    course_resources: ['id'],
+    course_grading: ['id'],
+    higherstudies_resources: ['id'],
+    placement_ctcs: ['company', 'academic_year', 'campus'],
+    ps1_responses: ['id'],
+    ps1_reviews: ['created_at', 'station', 'batch', 'review'],
+    ps2_responses: ['id'],
+    ps2_reviews: ['created_at', 'station', 'batch', 'review'],
+    si_companies: [
+        'year',
+        'name',
+        'roles',
+        'eligibility',
+        'cgpa_cutoff',
+        'stipend',
+        'otherdetails',
+    ],
+}
 
-async function backupDatabase() {
-    try {
-        console.log('Starting database backup...')
-
-        const backupPromises = tablesToBackup.map(async tableName => {
-            console.log(`Fetching data for table: ${tableName}`)
-
-            const { data, error } = await supabase.from(tableName).select('*')
-            if (error) {
-                console.error(
-                    `Error fetching data for table ${tableName}:`,
-                    error
-                )
-                return ''
-            }
-
-            const rows = data.map(row => {
-                const values = Object.values(row)
-                    .map(value =>
-                        value === null
-                            ? 'NULL'
-                            : `'${value.toString().replace(/'/g, "''")}'`
-                    )
-                    .join(', ')
-                return `INSERT INTO ${tableName} VALUES (${values});`
-            })
-
-            return `-- Data for table ${tableName}\n${rows.join('\n')}`
-        })
-
-        const backupContents = await Promise.all(backupPromises)
-
-        const sqlFileContents = `-- Backup created at ${new Date().toISOString()}\n\n${backupContents.join('\n\n')}`
-
-        const backupFileName = `backup_${Date.now()}.sql`
-        fs.writeFileSync(backupFileName, sqlFileContents)
-
-        console.log(
-            `Backup completed successfully. File saved as ${backupFileName}`
-        )
-    } catch (err) {
-        console.error('Error creating backup:', err)
+async function* backupContents() {
+    yield `-- Backup created at ${new Date().toISOString()}\n`
+    for (const [table, order] of Object.entries(tablesToBackup)) {
+        console.log(`Fetching data for table: ${table}`)
+        yield `\n-- Data for table ${table}\n`
+        yield* backupTable(supabase, table, order)
     }
 }
 
-backupDatabase()
+async function backupDatabase() {
+    const filename = `backup_${Date.now()}.sql`
+    const temporary = filename + '.partial'
+    try {
+        await writeFile(temporary, backupContents(), { mode: 0o600 })
+        await rename(temporary, filename)
+        console.log(`Backup completed successfully. File saved as ${filename}`)
+    } catch (error) {
+        await rm(temporary, { force: true })
+        throw error
+    }
+}
+
+backupDatabase().catch(error => {
+    console.error('Error creating backup:', error)
+    process.exitCode = 1
+})
