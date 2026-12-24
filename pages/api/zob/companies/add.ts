@@ -1,15 +1,9 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { SI_COMPANIES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
 import { trackContribution } from '@/utils/trackContribution'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    const { email } = await getUser(req, res)
+export default withUser('POST', async (req, res, { email }) => {
     let { name, roles, year, cgpaCutoff, stipend, eligibility, otherDetails } =
         req.body
 
@@ -102,4 +96,4 @@ export default async function handler(
         })
         return
     }
-}
+})
