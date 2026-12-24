@@ -7,7 +7,6 @@ type Props = {
 
 export default function StarPrompt({ setStarCount }: Props) {
     const [starPromptOpen, setStarPromptOpen] = React.useState(false)
-    const [internalStarCount, setInternalStarCount] = React.useState(0)
 
     React.useEffect(() => {
         const getStarCount = async () => {
@@ -16,7 +15,6 @@ export default function StarPrompt({ setStarCount }: Props) {
                     'https://api.github.com/repos/thenicekat/handoutsforyou'
                 )
                 const data = await response.json()
-                setInternalStarCount(data.stargazers_count || 0)
                 setStarCount(data.stargazers_count || 0)
             } catch (error) {
                 console.error('Failed to fetch GitHub star count:', error)
@@ -69,8 +67,17 @@ export default function StarPrompt({ setStarCount }: Props) {
                             )
                         }}
                     >
-                        ⭐️ Star on GitHub ({internalStarCount})
+                        ⭐️ Star on GitHub
                     </button>
+
+                    <a
+                        href="https://x.com/seasaltenjoyer"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-center text-sm text-white hover:underline"
+                    >
+                        Follow @seasaltenjoyer on X
+                    </a>
 
                     <button
                         className="bg-gradient-to-r from-red-400 to-pink-500 text-white font-semibold py-2 px-4 rounded-lg hover:scale-105 transition-transform"

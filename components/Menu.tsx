@@ -14,7 +14,7 @@ const SiteDisplayAd = dynamic(() => import('./SiteDisplayAd'), { ssr: false })
 
 const Menu = ({ doNotShowMenu }: MenuProps) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false)
-    const [, setStarCount] = useState(0)
+    const [starCount, setStarCount] = useState(0)
 
     const menuItems: Record<string, string> = {
         Handouts: '/courses/handouts',
@@ -59,23 +59,16 @@ const Menu = ({ doNotShowMenu }: MenuProps) => {
                             </button>
                         </Link>
 
-                        <div className="flex flex-col items-center gap-0.5">
-                            <Link
-                                href="https://github.com/thenicekat/handoutsforyou"
-                                className="flex items-center gap-2 px-4 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-500 transition-all"
-                                aria-label="Star on GitHub"
-                            >
-                                <StarIcon className="h-4 w-4" />
-                            </Link>
-                            <a
-                                href="https://x.com/seasaltenjoyer"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-zinc-600 dark:text-zinc-300 hover:underline"
-                            >
-                                @seasaltenjoyer
-                            </a>
-                        </div>
+                        <Link
+                            href="https://github.com/thenicekat/handoutsforyou"
+                            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-500 transition-all"
+                            aria-label={`Star on GitHub (${starCount} stars)`}
+                        >
+                            <StarIcon className="h-4 w-4" />
+                            <span className="hidden md:block text-sm">
+                                {starCount}
+                            </span>
+                        </Link>
 
                         <button
                             onClick={() => setIsMenuOpen(!isMenuOpen)}
