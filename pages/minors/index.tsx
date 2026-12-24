@@ -17,14 +17,27 @@ const MermaidDiagram = dynamic(() => import('@/components/MermaidDiagram'), {
     ),
 })
 
-// Build a global lookup: course code -> course title from official prereqs data
-const courseTitleLookup = new Map<string, string>()
-;(prereqsData as { name: string }[]).forEach(item => {
-    const match = item.name.match(/^([A-Z/]+\s+[A-Z0-9]+)\s+(.*)$/)
-    if (match) {
-        courseTitleLookup.set(match[1], match[2])
+// Only prerequisite titles referenced by a roadmap need to reach the browser.
+export function getStaticProps() {
+    const codes = new Set<string>()
+    function collect(courses: Course[]) {
+        for (const course of courses) {
+            course.prereqs?.forEach(code => codes.add(code))
+            if (course.courses) collect(course.courses)
+        }
     }
-})
+    for (const minor of minorData.minors as Minor[]) {
+        collect(minor.core_courses ?? [])
+        for (const pool of minor.elective_pools ?? [])
+            collect(pool.courses ?? [])
+    }
+    const titles: Record<string, string> = {}
+    for (const item of prereqsData) {
+        const match = item.name.match(/^([A-Z/]+\s+[A-Z0-9]+)\s+(.*)$/)
+        if (match && codes.has(match[1])) titles[match[1]] = match[2]
+    }
+    return { props: { titles } }
+}
 
 interface Course {
     code?: string
@@ -66,7 +79,10 @@ function sanitizeId(code: string): string {
     return code.replace(/[^a-zA-Z0-9]/g, '_')
 }
 
-function generateMermaidGraph(minor: Minor): string | null {
+function generateMermaidGraph(
+    minor: Minor,
+    titles: Record<string, string>
+): string | null {
     // Collect all courses with their type
     const courseMap = new Map<
         string,
@@ -117,7 +133,7 @@ function generateMermaidGraph(minor: Minor): string | null {
             label = `${code}<br/>${info.title}`
         } else {
             // External prereq — look up title from the global prereqs database
-            const externalTitle = courseTitleLookup.get(code)
+            const externalTitle = titles[code]
             label = externalTitle ? `${code}<br/>${externalTitle}` : code
         }
         mermaid += `    ${id}["${label}"]\n`
@@ -440,10 +456,19 @@ function InteractiveRoadmapModal({
     )
 }
 
-function PrerequisiteRoadmap({ minor }: { minor: Minor }) {
+function PrerequisiteRoadmap({
+    minor,
+    titles,
+}: {
+    minor: Minor
+    titles: Record<string, string>
+}) {
     const [isOpen, setIsOpen] = useState(false)
     const [isModalOpen, setIsModalOpen] = useState(false)
-    const mermaidContent = useMemo(() => generateMermaidGraph(minor), [minor])
+    const mermaidContent = useMemo(
+        () => generateMermaidGraph(minor, titles),
+        [minor, titles]
+    )
 
     if (!mermaidContent) return null
 
@@ -904,7 +929,7 @@ function GeneralInfoSection() {
     )
 }
 
-export default function Minors() {
+export default function Minors({ titles }: { titles: Record<string, string> }) {
     const minors: Minor[] = minorData.minors as Minor[]
     const [selectedIndex, setSelectedIndex] = useState(0)
     const [searchQuery, setSearchQuery] = useState('')
@@ -1172,6 +1197,7 @@ export default function Minors() {
                                     {/* Prerequisite Roadmap */}
                                     <PrerequisiteRoadmap
                                         minor={selectedMinor}
+                                        titles={titles}
                                     />
                                 </div>
                             </div>
