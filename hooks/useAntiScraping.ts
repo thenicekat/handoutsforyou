@@ -22,14 +22,15 @@ export const useAntiScraping = (options?: {
 
         // Detect bots
         if (redirectOnBot && detectBot()) {
-            window.location.href = redirectUrl
+            if (window.location.pathname !== redirectUrl)
+                window.location.replace(redirectUrl)
             return
         }
 
         // Monitor suspicious activity
-        if (enableMonitoring) {
-            monitorSuspiciousActivity()
-        }
+        const stopMonitoring = enableMonitoring
+            ? monitorSuspiciousActivity()
+            : undefined
 
         // Additional protection: Detect console usage
         const detectConsoleUsage = () => {
@@ -57,6 +58,7 @@ export const useAntiScraping = (options?: {
 
         // Cleanup
         return () => {
+            stopMonitoring?.()
             window.removeEventListener('beforeprint', handleBeforePrint)
         }
     }, [redirectOnBot, redirectUrl, enableMonitoring])
