@@ -35,7 +35,7 @@ export default withUser('POST', async (req, res, { name, email }) => {
     }
     if (
         !reqBody ||
-        !reqBody.typeOfPS ||
+        (reqBody.typeOfPS !== 'ps1' && reqBody.typeOfPS !== 'ps2') ||
         !reqBody.yearAndSem ||
         !reqBody.allotmentRound ||
         !reqBody.station ||
@@ -96,9 +96,16 @@ export default withUser('POST', async (req, res, { name, email }) => {
             }
             const { data: existingData, error: existingError } = await supabase
                 .from(PS1_RESPONSES)
-                .select('*')
+                .select('id')
                 .eq('email', email)
                 .eq('allotment_round', reqBody.allotmentRound)
+                .limit(1)
+            if (existingError) {
+                return res.status(500).json({
+                    error: true,
+                    message: 'Unable to check existing responses',
+                })
+            }
             if (existingData && existingData?.length > 0) {
                 res.status(500).json({
                     message:
@@ -192,9 +199,16 @@ export default withUser('POST', async (req, res, { name, email }) => {
 
             const { data: existingData, error: existingError } = await supabase
                 .from(PS2_RESPONSES)
-                .select('*')
+                .select('id')
                 .eq('email', email)
                 .eq('allotment_round', reqBody.allotmentRound)
+                .limit(1)
+            if (existingError) {
+                return res.status(500).json({
+                    error: true,
+                    message: 'Unable to check existing responses',
+                })
+            }
 
             if (existingData && existingData?.length > 0) {
                 res.status(500).json({
