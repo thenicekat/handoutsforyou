@@ -125,6 +125,25 @@ test('cutoffs stop at the final partial page and redact private rows', async () 
     assert.equal(params.get('order'), 'created_at.desc,id.desc')
 })
 
+test('a simultaneous score update retries with the new value', async () => {
+    const requests = mockDatabase([
+        [{ score: 2 }],
+        [],
+        [{ score: 3 }],
+        [{ id: 1, score: 4 }],
+    ])
+    const { default: handler } = await import(
+        '@/pages/api/courses/resources/score'
+    )
+    assert.equal((await request(handler, 'GET', { id: '1' })).status, 405)
+    const result = await request(handler, 'POST', { id: '1' })
+    assert.equal(result.status, 200)
+    assert.equal(requests.length, 4)
+    assert.equal(new URL(requests[1].url).searchParams.get('score'), 'eq.2')
+    assert.equal(new URL(requests[3].url).searchParams.get('score'), 'eq.3')
+    assert.deepEqual(await requests[3].json(), { score: 4 })
+})
+
 test('cutoff edit checks ownership in the update', async () => {
     const requests = mockDatabase([[]])
     const { default: handler } = await import('@/pages/api/ps/cutoffs/edit')
