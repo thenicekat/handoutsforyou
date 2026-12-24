@@ -14,7 +14,9 @@ export default withUser('GET', async (req, res) => {
     } else {
         const { data, error } = await supabase
             .from(SI_COMPANIES)
-            .select('*')
+            .select(
+                'name, year, eligibility, cgpa_cutoff, roles, stipend, otherdetails'
+            )
             .eq('year', year)
 
         if (error) {
