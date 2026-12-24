@@ -6,6 +6,7 @@ interface MermaidDiagramProps {
 }
 
 let mermaidInitialized = false
+let nextDiagramId = 0
 
 const MermaidDiagramComponent = ({ content }: MermaidDiagramProps) => {
     const containerRef = useRef<HTMLDivElement>(null)
@@ -32,16 +33,18 @@ const MermaidDiagramComponent = ({ content }: MermaidDiagramProps) => {
             containerRef.current.innerHTML = ''
 
             mermaid
-                .render(`mermaid-${Date.now()}`, content)
+                .render(`mermaid-${nextDiagramId++}`, content)
                 .then(({ svg }) => {
-                    if (containerRef.current) {
+                    if (!cancelled && containerRef.current) {
                         containerRef.current.innerHTML = svg
                     }
                 })
                 .catch(error => {
                     console.error('Mermaid rendering failed:', error)
-                    if (containerRef.current) {
-                        containerRef.current.innerHTML = `<pre>${content}</pre>`
+                    if (!cancelled && containerRef.current) {
+                        const fallback = document.createElement('pre')
+                        fallback.textContent = content
+                        containerRef.current.replaceChildren(fallback)
                     }
                 })
         })
