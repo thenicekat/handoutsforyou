@@ -1,24 +1,20 @@
+import HandoutsPerYear from '@/components/HandoutsPerYear'
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
-import HandoutForm from '@/forms/HandoutForm'
-import { HandoutFormData } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
+import { HandoutFormData, HandoutsMap } from '@/types'
 import { googleDriveService } from '@/utils/googleDrive'
+import { filterHandouts } from '@/utils/handouts'
 import { GetStaticProps } from 'next'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 
-const HandoutsPerYear = dynamic(() => import('@/components/HandoutsPerYear'), {
-    loading: () => (
-        <div className="grid place-items-center">
-            <p className="text-lg m-3">Loading...</p>
-        </div>
-    ),
+const HandoutForm = dynamic(() => import('@/forms/HandoutForm'), {
+    loading: () => <p>Loading...</p>,
 })
+const pageSize = 100
 
 export const getStaticProps: GetStaticProps = async () => {
     try {
@@ -29,20 +25,10 @@ export const getStaticProps: GetStaticProps = async () => {
             )
         }
 
-        let ogHandoutsMap =
+        const handoutsMap =
             await googleDriveService.getHandouts(handoutsFolderId)
-        let sortedKeys = Object.keys(ogHandoutsMap).sort((a, b) =>
-            a.localeCompare(b)
-        )
-        let sortedHandoutsMap: { [key: string]: any[] } = {}
-        for (const key of sortedKeys) {
-            sortedHandoutsMap[key] = ogHandoutsMap[key]
-        }
-
         return {
-            props: {
-                handoutsMap: sortedHandoutsMap,
-            },
+            props: { handoutsMap },
             revalidate: 24 * 60 * 60, // Regenerate list of handouts every 24 hours.
         }
     } catch (error) {
@@ -61,23 +47,26 @@ export default function Handouts({
     handoutsMap,
     error,
 }: {
-    handoutsMap: { [key: string]: any[] }
+    handoutsMap: HandoutsMap
     error?: string
 }) {
-    const router = useRouter()
+    const [handouts, setHandouts] = useState(handoutsMap)
     const [search, setSearch] = useState('')
     const [actualSearch, setActualSearch] = useState('')
 
     const [showUploadForm, setShowUploadForm] = useState(false)
     const [uploading, setUploading] = useState(false)
 
-    const filterHandouts = () => {
+    const [limit, setLimit] = useState(pageSize)
+    const { visible, total } = useMemo(
+        () => filterHandouts(handouts, actualSearch, limit),
+        [handouts, actualSearch, limit]
+    )
+
+    const applySearch = () => {
+        setLimit(pageSize)
         setActualSearch(search)
     }
-
-    useEffect(() => {
-        axiosInstance.get('/api/auth/check').catch(() => {})
-    }, [])
 
     const handleUpload = async (data: HandoutFormData, reset: () => void) => {
         setUploading(true)
@@ -105,7 +94,15 @@ export default function Handouts({
                 toast.success('Handout uploaded successfully!')
                 setShowUploadForm(false)
                 reset()
-                router.replace(router.asPath)
+                // The static listing may predate the upload until its next regeneration.
+                const { semester, fileId, fileName } = responseData.data
+                setHandouts(current => ({
+                    ...current,
+                    [semester]: [
+                        { id: fileId, name: fileName },
+                        ...(current[semester] ?? []),
+                    ],
+                }))
             } else {
                 toast.error(responseData.message || 'Failed to upload handout')
             }
@@ -169,11 +166,14 @@ export default function Handouts({
                             placeholder="Search..."
                             className="input input-secondary w-full max-w-xs"
                             onChange={e => setSearch(e.target.value)}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter') applySearch()
+                            }}
                         />
                         <div className="flex flex-col md:flex-row gap-3 m-3 w-full max-w-xs">
                             <button
                                 className="btn btn-outline flex-1"
-                                onClick={filterHandouts}
+                                onClick={applySearch}
                             >
                                 Filter Handouts
                             </button>
@@ -189,18 +189,33 @@ export default function Handouts({
             </div>
 
             <div className="px-2 md:px-20">
-                {Object.keys(handoutsMap)
-                    .reverse()
-                    .map((handoutMap: string) => (
-                        <div key={handoutMap}>
-                            <HandoutsPerYear
-                                handouts={handoutsMap[handoutMap]}
-                                semester={handoutMap}
-                                searchWord={actualSearch}
-                            />
-                            <hr />
-                        </div>
-                    ))}
+                {Object.entries(visible).map(([semester, handouts]) => (
+                    <div key={semester}>
+                        <HandoutsPerYear
+                            handouts={handouts}
+                            semester={semester}
+                        />
+                        <hr />
+                    </div>
+                ))}
+                {!total && (
+                    <p className="text-center text-primary">
+                        No handouts found.
+                    </p>
+                )}
+                {total > limit && (
+                    <div className="flex justify-center my-6">
+                        <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={() =>
+                                setLimit(current => current + pageSize)
+                            }
+                        >
+                            Show more handouts ({limit} of {total})
+                        </button>
+                    </div>
+                )}
             </div>
 
             <CustomToastContainer containerId="courseHandouts" />

@@ -32,6 +32,7 @@ export type { Post, PostPageProps } from './bitsofa'
 export type {
     DeptType,
     FaqModel,
+    HandoutsMap,
     HandoutsPerYearProps,
     MenuProps,
     MetaConfig,

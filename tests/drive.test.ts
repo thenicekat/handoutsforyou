@@ -1,4 +1,5 @@
 import { GoogleDriveService } from '@/utils/googleDrive'
+import { filterHandouts } from '@/utils/handouts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -42,4 +43,31 @@ test('course folders outside the PYQ root are never listed', async () => {
         }),
     })
     assert.equal(await service.getPYQsForCourse('course', 'root'), null)
+})
+
+test('handouts omit unused metadata and search across the display limit', async () => {
+    const service = fakeDrive({})
+    service.listFolders = async () => [
+        { id: '1', name: '2024' },
+        { id: '2', name: '2025' },
+    ]
+    service.listFiles = async id => [
+        {
+            id,
+            name: id === '1' ? 'Physics' : 'Chemistry',
+            size: '42',
+            createdTime: 'unused',
+        },
+    ]
+    const data = await service.getHandouts('root')
+    assert.deepEqual(data['2025'], [{ id: '2', name: 'Chemistry' }])
+    assert.deepEqual(filterHandouts(data, '', 1), {
+        visible: { '2025': data['2025'] },
+        total: 2,
+    })
+    assert.deepEqual(filterHandouts(data, 'PHYS', 1), {
+        visible: { '2024': data['2024'] },
+        total: 1,
+    })
+    assert.equal(filterHandouts(data, '', 2).total, 2)
 })

@@ -1,4 +1,4 @@
-import { Post } from '@/types'
+import { HandoutsMap, Post } from '@/types'
 import { auth, drive, drive_v3 } from 'googleapis/build/src/apis/drive'
 import { Readable } from 'stream'
 
@@ -219,25 +219,28 @@ export class GoogleDriveService {
     /**
      * Get handouts organized by semester/year folders
      */
-    async getHandouts(rootFolderId: string): Promise<ChronicleMap> {
+    async getHandouts(rootFolderId: string): Promise<HandoutsMap> {
         try {
-            const handouts: ChronicleMap = {}
+            const handouts: HandoutsMap = {}
             const semesterFolders = await this.listFolders(rootFolderId)
 
-            await Promise.all(
-                semesterFolders.map(async folder => {
-                    if (!folder.id || !folder.name) return
+            await mapDriveItems(semesterFolders, async folder => {
+                if (!folder.id || !folder.name) return
 
-                    const files = await this.listFiles(folder.id)
-                    if (files.length > 0) {
-                        handouts[folder.name] = files
-                            .filter(file => file.id)
-                            .map(file => ({
-                                ...this.mapFileToDriveFile(file),
-                            }))
-                    }
-                })
-            )
+                const files = await this.listFiles(folder.id)
+                if (files.length > 0) {
+                    handouts[folder.name] = files.flatMap(file =>
+                        file.id
+                            ? [
+                                  {
+                                      id: file.id,
+                                      name: file.name || 'Unnamed File',
+                                  },
+                              ]
+                            : []
+                    )
+                }
+            })
 
             return handouts
         } catch (error) {
