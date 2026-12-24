@@ -131,6 +131,22 @@ Run the development server using the following command. Open [http://localhost:3
 pnpm run dev
 ```
 
+### Local checks
+
+Run the same checks as the pull request workflow from the repository root.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec prettier --check .
+pnpm lint
+pnpm test
+pnpm build
+```
+
+The tests use local fixtures for session, Supabase and Drive responses. Pull requests build without production credentials, so Drive pages use their missing-configuration fallback. A build with Drive credentials also checks the generated listings.
+
+The handout and chronicle pages use Next.js Proxy to check the session before serving their HTML and page data. Keep `NEXTAUTH_SECRET` consistent across the proxy and API routes. The handout list renders 100 matches at a time and searches all semesters locally.
+
 ### Updating the Supabase Schema
 
 To update the database schema in your local Supabase instance:

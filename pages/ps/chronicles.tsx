@@ -3,10 +3,8 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import type { GoogleDrivePSChronicles } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
 import { googleDriveService } from '@/utils/googleDrive'
 import { GetStaticProps } from 'next'
-import { useEffect } from 'react'
 
 export const getStaticProps: GetStaticProps = async () => {
     try {
@@ -46,13 +44,6 @@ export default function PSChroniclesPage({
     psChronicles: GoogleDrivePSChronicles
     error?: string
 }) {
-    useEffect(() => {
-        async function checkAuth() {
-            await axiosInstance.get('/api/auth/check')
-        }
-        checkAuth()
-    }, [])
-
     if (error) {
         return (
             <div className="grid place-items-center min-h-screen">
