@@ -3,34 +3,36 @@ import { useEffect, useState } from 'react'
 import { toast } from 'react-toastify'
 
 export function useYearData<T>(endpoint: string, initialYear: string) {
-    const [params, setParams] = useState({ year: initialYear })
+    const [year, setYear] = useState<string | null>(initialYear)
     const [data, setData] = useState<T[]>([])
     const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
+        if (year === null) return
         const controller = new AbortController()
         const { signal } = controller
         setIsLoading(true)
         axiosInstance
-            .get(endpoint, { params, signal })
+            .get(endpoint, { params: { year }, signal })
             .then(response => {
                 if (signal.aborted) return
                 if (response.data.error) throw new Error(response.data.message)
                 setData(response.data.data)
+                setIsLoading(false)
             })
             .catch(error => {
                 if (signal.aborted) return
+                // A failed request must allow another attempt for the same year.
+                setYear(null)
                 setData([])
+                setIsLoading(false)
                 console.error('Failed to load year data', error)
-                toast.error(`Failed to load data for ${params.year}`)
-            })
-            .finally(() => {
-                if (!signal.aborted) setIsLoading(false)
+                toast.error(`Failed to load data for ${year}`)
             })
         return () => controller.abort()
-    }, [endpoint, params])
+    }, [endpoint, year])
 
-    return { data, isLoading, loadYear: (year: string) => setParams({ year }) }
+    return { data, isLoading, loadYear: setYear }
 }
 
 export function useHasCutoffs(type: 'ps1' | 'ps2') {
