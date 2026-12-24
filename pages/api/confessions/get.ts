@@ -1,8 +1,6 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { CONFESSIONS } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
 type ConfessionRow = {
     id: number
@@ -15,12 +13,7 @@ type ConfessionRow = {
     }[]
 }
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    await getUser(req, res)
-
+export default withUser('POST', async (req, res) => {
     const { data, error } = await supabase
         .from(CONFESSIONS)
         .select(
@@ -38,4 +31,4 @@ export default async function handler(
         data: data as ConfessionRow[],
         error: false,
     })
-}
+})

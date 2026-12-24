@@ -19,4 +19,5 @@ jobs:
             - run: pnpm install --frozen-lockfile
             - run: pnpm exec prettier --check .
             - run: pnpm lint
+            - run: pnpm test
             - run: pnpm build
