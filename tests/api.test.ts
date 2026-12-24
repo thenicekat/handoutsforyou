@@ -4,6 +4,9 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+// Exercise the real Supabase query builder against canned HTTP responses.
+process.env.SUPABASE_URL = 'http://localhost:54321'
+process.env.SUPABASE_API_KEY = 'test'
 const auth = require('next-auth/next')
 const email = 'f20210001@hyderabad.bits-pilani.ac.in'
 const signedIn = async () => ({ user: { email } })
@@ -76,5 +79,139 @@ test('authorized alumni are mapped to campus accounts', async () => {
         assert.equal(result.headers.get('Cache-Control'), 'private, no-store')
     } finally {
         auth.getServerSession = signedIn
+    }
+})
+
+function mockDatabase(responses: unknown[]) {
+    const requests: Request[] = []
+    globalThis.fetch = async (url, options) => {
+        const req = new Request(url, options)
+        requests.push(req)
+        assert.equal(new URL(req.url).origin, process.env.SUPABASE_URL)
+        assert.ok(responses.length, 'unexpected query')
+        return Response.json(responses.shift())
+    }
+    return requests
+}
+
+test('cutoffs stop at the final partial page and redact private rows', async () => {
+    const requests = mockDatabase([
+        Array.from({ length: 1000 }, (_, id) => ({
+            id,
+            public: true,
+            name: 'Published',
+        })),
+        [
+            {
+                id: 1000,
+                public: false,
+                name: 'Private',
+                id_number: '2021A7PS0001H',
+            },
+            { id: 1001, public: false, name: 'Private', id_number: null },
+        ],
+    ])
+    const { default: handler } = await import('@/pages/api/ps/cutoffs/ps1')
+    const result = await request(handler, 'GET', { year: '2025' })
+    assert.equal(result.status, 200)
+    assert.equal(result.data.length, 1002)
+    assert.equal(result.data[0].name, 'Published')
+    assert.equal(result.data[1000].name, 'REDACTED')
+    assert.equal(result.data[1000].id_number, '2021A7PSXXXXH')
+    assert.equal(result.data[1001].id_number, 'REDACTED')
+    assert.equal(requests.length, 2)
+    const params = new URL(requests[1].url).searchParams
+    assert.equal(params.get('offset'), '1000')
+    assert.equal(params.get('order'), 'created_at.desc,id.desc')
+})
+
+test('a simultaneous score update retries with the new value', async () => {
+    const requests = mockDatabase([
+        [{ score: 2 }],
+        [],
+        [{ score: 3 }],
+        [{ id: 1, score: 4 }],
+    ])
+    const { default: handler } = await import(
+        '@/pages/api/courses/resources/score'
+    )
+    assert.equal((await request(handler, 'GET', { id: '1' })).status, 405)
+    const result = await request(handler, 'POST', { id: '1' })
+    assert.equal(result.status, 200)
+    assert.equal(requests.length, 4)
+    assert.equal(new URL(requests[1].url).searchParams.get('score'), 'eq.2')
+    assert.equal(new URL(requests[3].url).searchParams.get('score'), 'eq.3')
+    assert.deepEqual(await requests[3].json(), { score: 4 })
+})
+
+test('cutoff edit checks ownership in the update', async () => {
+    const requests = mockDatabase([[]])
+    const { default: handler } = await import('@/pages/api/ps/cutoffs/edit')
+    const result = await request(
+        handler,
+        'POST',
+        {},
+        {
+            id: 42,
+            typeOfPS: 'ps1',
+            yearAndSem: '2025',
+            allotmentRound: '1',
+            station: 'Company',
+            cgpa: 8,
+            preference: 1,
+        }
+    )
+    assert.equal(result.status, 403)
+    assert.equal(requests.length, 1)
+    assert.equal(requests[0].method, 'PATCH')
+    const params = new URL(requests[0].url).searchParams
+    assert.equal(params.get('id'), 'eq.42')
+    assert.equal(params.get('email'), 'eq.' + email)
+})
+
+test('leaderboard counts an empty cutoff table as zero', async () => {
+    const queries = mockDatabase([
+        [{ contribution_type: 'course_review', sum: 3 }],
+        [{ email, sum: 3 }],
+        [],
+        [{ added_by: email, count: 2 }],
+    ])
+    const { default: handler } = await import('@/pages/api/contributions/stats')
+    const result = await request(handler, 'GET')
+    assert.equal(queries.length, 4)
+    assert.equal(result.data.total, 5)
+    assert.equal(result.data.byUser[email], 5)
+})
+
+test('tracking a multi-file upload retries after another writer increments the count', async () => {
+    const requests = mockDatabase([
+        [{ count: 1 }],
+        [],
+        [{ count: 2 }],
+        [{ count: 5 }],
+    ])
+    const { trackContribution } = await import('@/utils/trackContribution')
+    await trackContribution({
+        email,
+        contribution_type: 'course_pyq',
+        count: 3,
+    })
+    assert.equal(requests.length, 4)
+    assert.equal(new URL(requests[3].url).searchParams.get('count'), 'eq.2')
+    assert.deepEqual(await requests[3].json(), { count: 5 })
+})
+
+test('course and professor filters can be used alone or together', async () => {
+    const requests = mockDatabase([[], [], [], []])
+    const { default: handler } = await import('@/pages/api/courses/grading/get')
+    for (const course of ['', 'Math']) {
+        for (const prof of ['', 'Professor']) {
+            const result = await request(handler, 'GET', { course, prof })
+            assert.equal(result.status, 200)
+            const query = new URL(requests.shift()!.url).searchParams
+            assert.equal(query.get('course'), course ? 'eq.Math' : null)
+            assert.equal(query.get('prof'), prof ? 'eq.Professor' : null)
+            assert.ok(!query.get('select')?.includes('email'))
+        }
     }
 })
