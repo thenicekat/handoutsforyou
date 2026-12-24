@@ -3,60 +3,36 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { siYears } from '@/config/years_sems'
+import { useYearData } from '@/hooks/useYearData'
 import { SI_Company } from '@/types'
-import { axiosInstance } from '@/utils/axiosCache'
 import { PlusCircleIcon } from '@heroicons/react/24/solid'
 import {
+    SortingState,
     createColumnHelper,
     flexRender,
     getCoreRowModel,
     getSortedRowModel,
-    SortingState,
     useReactTable,
 } from '@tanstack/react-table'
 import Link from 'next/link'
 import React, { useState } from 'react'
-import { toast } from 'react-toastify'
 
 export default function SICompanies() {
     const [input, setInput] = useState('')
-    const [siCompanies, setSiCompanies] = useState([] as SI_Company[])
-    const [filteredSiCompanies, setFilteredSiCompanies] = useState(
-        [] as SI_Company[]
-    )
     const [yearRef, setYearRef] = useState(siYears[0])
-    const [isLoading, setIsLoading] = useState(true)
-
-    const fetchSiCompanies = async () => {
-        try {
-            const res = await axiosInstance.get('/api/zob/companies/get', {
-                params: {
-                    year: yearRef,
-                },
-            })
-            const resp = res.data
-            if (!resp.error) {
-                setSiCompanies(resp.data)
-                setFilteredSiCompanies(resp.data)
-            } else {
-                toast.error('Error fetching SI companies')
-            }
-        } catch (error) {
-            console.error('Error fetching SI companies:', error)
-            toast.error('Failed to fetch SI companies')
-        } finally {
-            setIsLoading(false)
-        }
-    }
-
-    React.useEffect(() => {
-        let filteredSiCompanies = siCompanies.filter(
-            siCompany =>
-                siCompany.name.toLowerCase().includes(input.toLowerCase()) ||
-                siCompany.roles.toLowerCase().includes(input.toLowerCase())
+    const {
+        data: siCompanies,
+        isLoading,
+        loadYear,
+    } = useYearData<SI_Company>('/api/zob/companies/get', siYears[0])
+    const filteredSiCompanies = React.useMemo(() => {
+        const query = input.toLowerCase()
+        return siCompanies.filter(
+            row =>
+                row.name.toLowerCase().includes(query) ||
+                row.roles.toLowerCase().includes(query)
         )
-        setFilteredSiCompanies(filteredSiCompanies)
-    }, [input])
+    }, [input, siCompanies])
 
     const columnHelper = createColumnHelper<SI_Company>()
 
@@ -91,7 +67,7 @@ export default function SICompanies() {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const table = useReactTable({
         columns: columnDefs,
-        data: filteredSiCompanies ?? [],
+        data: filteredSiCompanies,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         state: {
@@ -106,10 +82,6 @@ export default function SICompanies() {
         desc: '↓',
         unsorted: '⇅',
     }
-
-    React.useEffect(() => {
-        fetchSiCompanies()
-    }, [])
 
     return (
         <>
@@ -157,30 +129,26 @@ export default function SICompanies() {
                         <div className="flex flex-col md:flex-row w-full justify-center">
                             <select
                                 className="select select-bordered w-full max-w-xs m-3"
+                                value={yearRef}
                                 onChange={e => setYearRef(e.target.value)}
                             >
-                                <option disabled selected>
+                                <option disabled value="">
                                     Which year to use as reference?
                                 </option>
                                 {siYears.map(year => (
-                                    <option
-                                        value={year}
-                                        key={year}
-                                        selected={yearRef == year}
-                                    >
+                                    <option value={year} key={year}>
                                         {year}
                                     </option>
                                 ))}
                             </select>
 
-                            <Link className="m-3 w-full max-w-xs" href={''}>
-                                <button
-                                    className="btn btn-outline w-full"
-                                    onClick={fetchSiCompanies}
-                                >
-                                    Update Year
-                                </button>
-                            </Link>
+                            <button
+                                className="btn btn-outline m-3 w-full max-w-xs"
+                                onClick={() => loadYear(yearRef)}
+                                disabled={isLoading}
+                            >
+                                Update Year
+                            </button>
                         </div>
 
                         <div className="flex flex-col md:flex-row w-full justify-center">
