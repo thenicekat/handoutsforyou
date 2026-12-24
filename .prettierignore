@@ -1,3 +1,5 @@
 .next
 public
 pnpm-lock.yaml
+
+.claude
