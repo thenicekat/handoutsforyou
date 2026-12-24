@@ -1,15 +1,9 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { PS1_RESPONSES, PS2_RESPONSES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
+export default withUser('GET', async (req, res, { email }) => {
     const { type } = req.query
-    const { email } = await getUser(req, res)
 
     if (!type) {
         res.status(422).json({
@@ -41,4 +35,4 @@ export default async function handler(
         data: data,
         error: false,
     })
-}
+})
