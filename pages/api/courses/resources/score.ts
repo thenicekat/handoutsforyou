@@ -1,14 +1,8 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { COURSE_RESOURCES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    await getUser(req, res)
+export default withUser('POST', async (req, res) => {
     const resource_id = req.query.id as string
 
     const { data, error } = await supabase
@@ -42,4 +36,4 @@ export default async function handler(
         }
         return
     }
-}
+})

@@ -1,21 +1,14 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
+import { withUser } from '@/utils/auth'
 import { googleDriveService } from '@/utils/googleDrive'
-import { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse
-) {
-    await getUser(req, res)
-    if (req.method !== 'GET') {
-        return res.status(405).json({ message: 'Method not allowed' })
-    }
-
+export default withUser('GET', async (req, res) => {
     try {
         const { courseId } = req.query
 
         if (!courseId) {
-            return res.status(400).json({ message: 'Course ID is required' })
+            return res
+                .status(400)
+                .json({ error: true, message: 'Course ID is required' })
         }
 
         const pyqs = await googleDriveService.getPYQsForCourse(
@@ -24,6 +17,7 @@ export default async function handler(
 
         res.status(200).json({
             error: false,
+            message: 'success',
             data: pyqs,
         })
     } catch (error) {
@@ -33,4 +27,4 @@ export default async function handler(
             message: 'Failed to fetch PYQs',
         })
     }
-}
+})
