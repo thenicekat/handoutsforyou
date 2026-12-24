@@ -1,23 +1,11 @@
-import { BaseResponseData, BlogPostRequest } from '@/types'
+import { BlogPostRequest } from '@/types'
+import { withUser } from '@/utils/auth'
 import { googleDriveService } from '@/utils/googleDrive'
-import type { NextApiRequest, NextApiResponse } from 'next'
 import { Readable } from 'stream'
-import { getUser } from '../auth/[...nextauth]'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    if (req.method !== 'POST') {
-        return res.status(405).json({
-            message: 'Method not allowed',
-            error: true,
-        })
-    }
-
+export default withUser('POST', async (req, res, { email }) => {
     try {
         const { title, author, content, tags = [] }: BlogPostRequest = req.body
-        const { email } = await getUser(req, res)
 
         if (!title || !author || !content) {
             return res.status(400).json({
@@ -63,4 +51,4 @@ ${content}
             error: true,
         })
     }
-}
+})

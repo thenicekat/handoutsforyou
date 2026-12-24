@@ -1,7 +1,7 @@
 import { AuthorizedUser } from '@/types'
+import { authOptions } from '@/utils/auth'
 import { NextApiRequest, NextApiResponse } from 'next'
 import NextAuth, { getServerSession } from 'next-auth'
-import GoogleProvider from 'next-auth/providers/google'
 
 const ALUMNI_DOMAIN = '@alumni.bits-pilani.ac.in'
 const EMAIL_REGEX =
@@ -70,22 +70,4 @@ export async function getUser(
     }
 }
 
-export const authOptions = {
-    providers: [
-        GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID!,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-        }),
-    ],
-    callbacks: {
-        async signIn({ user }: { user: any }) {
-            return user.email !== null && user.email !== undefined
-        },
-        async session({ session }: { session: any }) {
-            return session
-        },
-    },
-    pages: { error: '/error' },
-    secret: process.env.NEXTAUTH_SECRET!,
-}
 export default NextAuth(authOptions)
