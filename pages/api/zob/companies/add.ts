@@ -81,14 +81,10 @@ export default withUser('POST', async (req, res, { email }) => {
         res.status(500).json({ message: error.message, error: true })
         return
     } else {
-        try {
-            await trackContribution({
-                email,
-                contribution_type: 'si_company',
-            })
-        } catch (e) {
-            console.error('Failed to track contribution:', e)
-        }
+        await trackContribution({
+            email,
+            contribution_type: 'si_company',
+        })
 
         res.status(200).json({
             message: 'success',

@@ -5,14 +5,11 @@ import { supabase } from '@/utils/supabase'
 export default withUser('GET', async (req, res) => {
     try {
         const [
-            { data: totalData, error: totalError },
             { data: byTypeData, error: byTypeError },
             { data: byUserData, error: byUserError },
             { data: ps1Data, error: ps1Error },
             { data: ps2Data, error: ps2Error },
         ] = await Promise.all([
-            supabase.from(CONTRIBUTIONS).select('count.sum()'),
-
             supabase
                 .from(CONTRIBUTIONS)
                 .select('contribution_type, count.sum()'),
@@ -24,9 +21,8 @@ export default withUser('GET', async (req, res) => {
             supabase.from(PS2_RESPONSES).select('added_by, added_by.count()'),
         ])
 
-        if (totalError || byTypeError || byUserError || ps1Error || ps2Error) {
-            const error =
-                totalError || byTypeError || byUserError || ps1Error || ps2Error
+        if (byTypeError || byUserError || ps1Error || ps2Error) {
+            const error = byTypeError || byUserError || ps1Error || ps2Error
             console.error('Error fetching contribution stats:', error)
             res.status(500).json({
                 message: error?.message || 'Internal server error',
@@ -36,37 +32,35 @@ export default withUser('GET', async (req, res) => {
         }
 
         const stats = {
-            total: (totalData?.[0] as any).sum || 0,
+            total: 0,
             byType: {} as Record<string, number>,
             byUser: {} as Record<string, number>,
         }
 
         // Handle non ps data.
         byTypeData?.forEach((item: any) => {
-            stats.byType[item.contribution_type] = item.sum || 0
+            stats.byType[item.contribution_type] = Number(item.sum) || 0
         })
         byUserData?.forEach((item: any) => {
             const user = item.email || 'Anonymous'
-            stats.byUser[user] = item.sum || 0
+            stats.byUser[user] = Number(item.sum) || 0
         })
-        // Handle ps data.
-        // This is done separately in order to not pollute contribution table.
-        ps1Data?.forEach((item: any) => {
-            stats.byUser[item.added_by] =
-                (stats.byUser[item.added_by] || 0) + item.count || 0
-            stats.byType['ps1_cutoff'] =
-                (stats.byType['ps1_cutoff'] || 0) + item.count || 0
-        })
-        ps2Data?.forEach((item: any) => {
-            stats.byUser[item.added_by] =
-                (stats.byUser[item.added_by] || 0) + item.count || 0
-            stats.byType['ps2_cutoff'] =
-                (stats.byType['ps2_cutoff'] || 0) + item.count || 0
-        })
-        stats.total =
-            stats.total +
-            stats.byType['ps1_cutoff'] +
-            stats.byType['ps2_cutoff']
+        // PS cutoffs are tracked in their own tables.
+        for (const [key, rows] of [
+            ['ps1_cutoff', ps1Data],
+            ['ps2_cutoff', ps2Data],
+        ] as const) {
+            for (const row of rows ?? []) {
+                const user = row.added_by || 'Anonymous'
+                const count = Number(row.count) || 0
+                stats.byUser[user] = (stats.byUser[user] ?? 0) + count
+                stats.byType[key] = (stats.byType[key] ?? 0) + count
+            }
+        }
+        stats.total = Object.values(stats.byType).reduce(
+            (sum, count) => sum + count,
+            0
+        )
 
         res.status(200).json({
             message: 'success',
