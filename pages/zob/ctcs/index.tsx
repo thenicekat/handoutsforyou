@@ -3,68 +3,37 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { placementYears } from '@/config/years_sems'
+import { useYearData } from '@/hooks/useYearData'
 import { PlacementCTC } from '@/types'
-import { axiosInstance } from '@/utils/axiosCache'
 import { PlusCircleIcon } from '@heroicons/react/24/solid'
 import {
+    SortingState,
     createColumnHelper,
     flexRender,
     getCoreRowModel,
     getSortedRowModel,
-    SortingState,
     useReactTable,
 } from '@tanstack/react-table'
 import Link from 'next/link'
 import React, { useRef, useState } from 'react'
-import { toast } from 'react-toastify'
 
 export default function PlacementCTCs() {
     const [input, setInput] = useState('')
-    const [placementCTCs, setPlacementCTCs] = useState([] as PlacementCTC[])
-    const [filteredPlacementCTCs, setFilteredPlacementCTCs] = useState(
-        [] as PlacementCTC[]
-    )
     const [yearRef, setYearRef] = useState(placementYears[0])
-    const [isLoading, setIsLoading] = useState(true)
+    const {
+        data: placementCTCs,
+        isLoading,
+        loadYear,
+    } = useYearData<PlacementCTC>('/api/zob/ctcs/get', placementYears[0])
+    const filteredPlacementCTCs = React.useMemo(() => {
+        const query = input.toLowerCase()
+        return placementCTCs.filter(row =>
+            row.company.toLowerCase().includes(query)
+        )
+    }, [input, placementCTCs])
     const [modalDescription, setModalDescription] = useState('')
     const [modalCompany, setModalCompany] = useState('')
     const modalRef = useRef<HTMLDialogElement>(null)
-
-    const fetchPlacementCTCs = async (year: string = yearRef) => {
-        setIsLoading(true)
-        try {
-            const res = await axiosInstance.get('/api/zob/ctcs/get', {
-                params: {
-                    year: year,
-                },
-            })
-            const resp = res.data
-            if (!resp.error) {
-                setPlacementCTCs(resp.data)
-                setFilteredPlacementCTCs(
-                    resp.data.filter((placementCTC: PlacementCTC) =>
-                        placementCTC.company
-                            .toLowerCase()
-                            .includes(input.toLowerCase())
-                    )
-                )
-            } else {
-                toast.error('Error fetching placement details')
-            }
-        } catch (error) {
-            console.error('Error fetching placement CTCs:', error)
-            toast.error('Failed to fetch placement details')
-        } finally {
-            setIsLoading(false)
-        }
-    }
-
-    React.useEffect(() => {
-        let filteredPlacementCTCs = placementCTCs.filter(placementCTC =>
-            placementCTC.company.toLowerCase().includes(input.toLowerCase())
-        )
-        setFilteredPlacementCTCs(filteredPlacementCTCs)
-    }, [input])
 
     const columnHelper = createColumnHelper<PlacementCTC>()
 
@@ -142,7 +111,7 @@ export default function PlacementCTCs() {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const table = useReactTable({
         columns: columnDefs,
-        data: filteredPlacementCTCs ?? [],
+        data: filteredPlacementCTCs,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         state: {
@@ -157,10 +126,6 @@ export default function PlacementCTCs() {
         desc: '↓',
         unsorted: '⇅',
     }
-
-    React.useEffect(() => {
-        fetchPlacementCTCs()
-    }, [])
 
     return (
         <>
@@ -187,7 +152,7 @@ export default function PlacementCTCs() {
                                 value={yearRef}
                                 onChange={e => {
                                     setYearRef(e.target.value)
-                                    fetchPlacementCTCs(e.target.value)
+                                    loadYear(e.target.value)
                                 }}
                             >
                                 <option disabled>

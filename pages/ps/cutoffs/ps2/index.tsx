@@ -3,102 +3,38 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { ps2Semesters } from '@/config/years_sems'
+import { useHasCutoffs, useYearData } from '@/hooks/useYearData'
 import { PS2Item } from '@/types'
-import { axiosInstance } from '@/utils/axiosCache'
 import {
+    SortingState,
     createColumnHelper,
     flexRender,
     getCoreRowModel,
     getSortedRowModel,
-    SortingState,
     useReactTable,
 } from '@tanstack/react-table'
 import Link from 'next/link'
-import React, { useEffect, useState } from 'react'
-import { toast } from 'react-toastify'
+import React, { useState } from 'react'
 
 export default function PS2Data() {
     const [search, setSearch] = useState('')
     const [minCGPA, setMinCGPA] = useState(0)
     const [maxCGPA, setMaxCGPA] = useState(10)
     const [yearRef, setYearRef] = useState(ps2Semesters[0])
-    const [cachedYear, setCachedYear] = useState('')
-    const [isLoading, setIsLoading] = useState(false)
-    const [ps2Data, setPS2Data] = useState<PS2Item[]>([])
-    const [filteredPS2Data, setFilteredPS2Data] = useState<PS2Item[]>([])
-    const [hasResponses, setHasResponses] = useState(false)
-    const [, setCheckingResponses] = useState(false)
-
-    const checkUserResponses = async () => {
-        setCheckingResponses(true)
-        try {
-            const response = await axiosInstance.get('/api/ps/cutoffs/my', {
-                params: {
-                    type: 'ps2',
-                },
-            })
-
-            if (response.status === 200) {
-                const data = response.data
-                if (!data.error && data.data) {
-                    setHasResponses(data.data.length > 0)
-                }
-            }
-        } catch (error) {
-            console.error('Failed to check user responses', error)
-        } finally {
-            setCheckingResponses(false)
-        }
-    }
-
-    useEffect(() => {
-        checkUserResponses()
-        updateData()
-    }, [])
-
-    const updateData = async () => {
-        setIsLoading(true)
-        if (yearRef == cachedYear) {
-            setIsLoading(false)
-            toast.info('You are already using the data for this year!')
-            return
-        }
-
-        try {
-            const res = await axiosInstance.get('/api/ps/cutoffs/ps2', {
-                params: {
-                    year: yearRef,
-                },
-            })
-            if (res.status !== 400) {
-                const data = res.data
-                if (data.error) {
-                    toast(data.message)
-                    return
-                } else {
-                    let ps2Data = data.data
-                    setPS2Data(ps2Data)
-                }
-            }
-            setCachedYear(yearRef)
-            toast.success('Data fetched successfully!')
-        } catch (error) {
-            console.error('Error updating PS2 data:', error)
-            toast.error('Failed to fetch data')
-        }
-        setIsLoading(false)
-    }
-
-    useEffect(() => {
-        setIsLoading(true)
-        let filteredPS2Data = ps2Data.filter(
-            (d: PS2Item) => d.cgpa >= minCGPA && d.cgpa <= maxCGPA
+    const {
+        data: ps2Data,
+        isLoading,
+        loadYear,
+    } = useYearData<PS2Item>('/api/ps/cutoffs/ps2', ps2Semesters[0])
+    const hasResponses = useHasCutoffs('ps2')
+    const filteredPS2Data = React.useMemo(() => {
+        const query = search.toLowerCase()
+        return ps2Data.filter(
+            row =>
+                row.cgpa >= minCGPA &&
+                row.cgpa <= maxCGPA &&
+                row.station.toLowerCase().includes(query)
         )
-        filteredPS2Data = filteredPS2Data.filter((d: PS2Item) =>
-            d.station.toLowerCase().includes(search.toLowerCase())
-        )
-        setFilteredPS2Data(filteredPS2Data)
-        setIsLoading(false)
     }, [ps2Data, minCGPA, maxCGPA, search])
 
     const columnHelper = createColumnHelper<PS2Item>()
@@ -154,7 +90,7 @@ export default function PS2Data() {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const table = useReactTable({
         columns: columnDefs,
-        data: filteredPS2Data ?? [],
+        data: filteredPS2Data,
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         state: {
@@ -227,31 +163,26 @@ export default function PS2Data() {
                         <div className="flex flex-col md:flex-row w-full justify-center">
                             <select
                                 className="select select-bordered w-full max-w-xs m-3"
+                                value={yearRef}
                                 onChange={e => setYearRef(e.target.value)}
                             >
-                                <option disabled selected>
+                                <option disabled value="">
                                     Which year to use as reference?
                                 </option>
                                 {ps2Semesters.map(semester => (
-                                    <option
-                                        value={semester}
-                                        key={semester}
-                                        selected={yearRef == semester}
-                                    >
+                                    <option value={semester} key={semester}>
                                         {semester}
                                     </option>
                                 ))}
                             </select>
 
-                            <Link className="m-3 w-full max-w-xs" href={''}>
-                                <button
-                                    className="btn btn-outline w-full"
-                                    onClick={updateData}
-                                    tabIndex={-1}
-                                >
-                                    Update Year
-                                </button>
-                            </Link>
+                            <button
+                                className="btn btn-outline m-3 w-full max-w-xs"
+                                onClick={() => loadYear(yearRef)}
+                                disabled={isLoading}
+                            >
+                                Update Year
+                            </button>
                         </div>
 
                         <div className="flex flex-col md:flex-row w-full justify-center">
