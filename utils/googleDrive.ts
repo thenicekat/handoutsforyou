@@ -257,57 +257,28 @@ export class GoogleDriveService {
         }
     }
 
-    /**
-     * Get all articles
-     */
-    async getArticles(rootFolderId: string): Promise<Post[]> {
-        try {
-            const articles: Post[] = []
-
-            const files = await this.listFiles(rootFolderId)
-
-            for (const file of files) {
-                if (file.id && file.name) {
-                    try {
-                        const content = await this.drive.files.get({
-                            fileId: file.id,
-                            alt: 'media',
-                        })
-
-                        if (!content.data) continue
-
-                        const post: Post = await convertGDriveDataToPost(
-                            content.data as string
-                        )
-
-                        articles.push(post)
-                    } catch (error) {
-                        console.error(
-                            `Error processing file ${file.name}:`,
-                            error
-                        )
-                        continue
-                    }
-                }
-            }
-
-            return articles
-        } catch (error) {
-            throw new Error(
-                `Failed to get articles: ${error instanceof Error ? error.message : 'Unknown error'}`
-            )
-        }
-    }
-
-    /**
-     * Get article summaries for listing pages (excludes full content body).
-     */
     async getArticleSummaries(rootFolderId: string): Promise<Post[]> {
-        const articles = await this.getArticles(rootFolderId)
-        return articles.map(post => ({
-            ...post,
-            content: post.content.slice(0, 400),
-        }))
+        const files = await this.listFiles(rootFolderId)
+        const posts = await mapDriveItems(files, async file => {
+            if (!file.id || !file.name?.endsWith('.md')) return null
+            try {
+                const content = await this.drive.files.get(
+                    { fileId: file.id, alt: 'media' },
+                    { responseType: 'text' }
+                )
+                if (typeof content.data !== 'string' || !content.data)
+                    return null
+                const post = await convertGDriveDataToPost(
+                    content.data,
+                    file.name.slice(0, -3)
+                )
+                return { ...post, content: post.content.slice(0, 400) }
+            } catch (error) {
+                console.error(`Error processing file ${file.name}:`, error)
+                return null
+            }
+        })
+        return posts.filter((post): post is Post => post !== null)
     }
 
     async getArticle(slug: string): Promise<Post | null> {
@@ -319,7 +290,7 @@ export class GoogleDriveService {
                 throw new Error('GOOGLE_DRIVE_BITSOFA_FOLDER_ID is not set')
             }
 
-            const fileName = `${slug}.md`
+            const fileName = `${slug}.md`.replace(/['\\]/g, '\\$&')
             const response = await this.drive.files.list({
                 q: `'${GOOGLE_DRIVE_BITSOFA_FOLDER_ID}' in parents and name = '${fileName}' and trashed = false`,
                 fields: 'files(id, name)',

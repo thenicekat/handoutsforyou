@@ -8,6 +8,7 @@ import PostCard from '@/components/PostCard'
 import CustomToastContainer from '@/components/ToastContainer'
 import { tags } from '@/config/tags'
 import { Post } from '@/types'
+import { resolveBookmarks } from '@/utils/bitsofaBookmarks'
 import { googleDriveService } from '@/utils/googleDrive'
 
 interface ForumPageProps {
@@ -39,6 +40,7 @@ export const getStaticProps: GetStaticProps = async () => {
             props: {
                 posts: [],
             },
+            revalidate: 300,
         }
     }
 }
@@ -52,22 +54,19 @@ const ForumPage = ({ posts }: ForumPageProps) => {
     const [activeTab, setActiveTab] = React.useState<'all' | 'bookmarks'>('all')
 
     useEffect(() => {
-        setIsClientLoaded(true)
-        if (typeof window !== 'undefined') {
-            const saved: string[] = JSON.parse(
-                localStorage.getItem('bitsofaBookmarks') || '[]'
-            )
-            setBookmarkedSlugs(saved)
+        const saved = localStorage.getItem('bitsofaBookmarks') || '[]'
+        const bookmarks = resolveBookmarks(JSON.parse(saved), posts)
+        if (JSON.stringify(bookmarks) !== saved) {
+            localStorage.setItem('bitsofaBookmarks', JSON.stringify(bookmarks))
         }
-    }, [])
+        setBookmarkedSlugs(bookmarks)
+        setIsClientLoaded(true)
+    }, [posts])
 
     const refreshBookmarks = () => {
-        if (typeof window !== 'undefined') {
-            const saved: string[] = JSON.parse(
-                localStorage.getItem('bitsofaBookmarks') || '[]'
-            )
-            setBookmarkedSlugs(saved)
-        }
+        setBookmarkedSlugs(
+            JSON.parse(localStorage.getItem('bitsofaBookmarks') || '[]')
+        )
     }
 
     const handleTagClick = (tag: string) => {

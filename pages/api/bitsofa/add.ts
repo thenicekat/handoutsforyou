@@ -7,9 +7,18 @@ export default withUser('POST', async (req, res, { email }) => {
     try {
         const { title, author, content, tags = [] }: BlogPostRequest = req.body
 
-        if (!title || !author || !content) {
+        if (
+            typeof title !== 'string' ||
+            !title.trim() ||
+            typeof author !== 'string' ||
+            !author.trim() ||
+            typeof content !== 'string' ||
+            !content.trim() ||
+            !Array.isArray(tags) ||
+            !tags.every(tag => typeof tag === 'string')
+        ) {
             return res.status(400).json({
-                message: 'Missing required fields: title, author, or content',
+                message: 'Invalid title, author, content or tags',
                 error: true,
             })
         }
@@ -21,12 +30,17 @@ export default withUser('POST', async (req, res, { email }) => {
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '')
 
+        if (!slug)
+            return res.status(400).json({
+                error: true,
+                message: 'Include letters or numbers in the title',
+            })
         const markdownContent = `---
-title: "${title}"
-author: "${author}"
-email: "${email}"
+title: ${JSON.stringify(title)}
+authors: ${JSON.stringify([author])}
+email: ${JSON.stringify(email)}
 date: "${currentDate}"
-tags: [${tags.map(tag => `"${tag}"`).join(', ')}]
+tags: ${JSON.stringify(tags)}
 ---
 
 ${content}
