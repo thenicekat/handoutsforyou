@@ -12,19 +12,10 @@ type Props = {
 }
 
 export default function CardWithScore({ resource, incrementEP }: Props) {
-    const incrementScore = async (id: number, shouldOpen: boolean) => {
-        try {
-            const res = await axiosInstance.post(`${incrementEP}?id=${id}`)
-            const data = res.data
-            if (data.error) {
-                toast(data.message)
-            } else {
-                if (shouldOpen) window.open(data.data[0].link, '_blank')
-            }
-        } catch (error) {
-            console.error('Error incrementing score:', error)
-            toast('Failed to increment score')
-        }
+    const incrementScore = () => {
+        axiosInstance
+            .post(`${incrementEP}?id=${resource.id}`)
+            .catch(error => console.error('Error incrementing score:', error))
     }
 
     return (
@@ -43,20 +34,20 @@ export default function CardWithScore({ resource, incrementEP }: Props) {
                 <p className="text-lg">{resource.name.toUpperCase()}</p>
 
                 <div className="flex">
-                    <button
+                    <a
                         className="btn btn-sm btn-primary m-1"
-                        onClick={() => {
-                            toast.info('Opening resource!')
-                            incrementScore(resource.id, true)
-                        }}
+                        href={resource.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={incrementScore}
                     >
                         View
-                    </button>
+                    </a>
 
                     <button
                         className="btn btn-sm btn-primary m-1"
                         onClick={() => {
-                            incrementScore(resource.id, false)
+                            incrementScore()
                             navigator.clipboard.writeText(resource.link)
                             toast.info('Link copied!')
                         }}
