@@ -41,6 +41,46 @@ async function request(
     return { status, headers, ...replies[0] }
 }
 
+test('grading and review queries apply course and professor filters independently', async () => {
+    const queries: URLSearchParams[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = async url => {
+        const requestUrl = new URL(url instanceof Request ? url.url : url)
+        assert.equal(requestUrl.origin, process.env.SUPABASE_URL)
+        queries.push(requestUrl.searchParams)
+        return Response.json([])
+    }
+    try {
+        const grading = await import('@/pages/api/courses/grading/get')
+        const reviews = await import('@/pages/api/courses/reviews/get')
+        for (const handler of [grading.default, reviews.default]) {
+            for (const course of ['', 'Math']) {
+                for (const prof of ['', 'Professor']) {
+                    const result = await request(handler, 'GET', {
+                        course,
+                        prof,
+                    })
+                    assert.equal(result.status, 200)
+                    const query = queries.shift()!
+                    assert.equal(query.get('course'), course ? 'eq.Math' : null)
+                    assert.equal(
+                        query.get('prof'),
+                        prof ? 'eq.Professor' : null
+                    )
+                    assert.ok(!query.get('select')?.includes('email'))
+                }
+            }
+            const invalid = await request(handler, 'GET', {
+                course: ['A', 'B'],
+            })
+            assert.equal(invalid.status, 400)
+            assert.equal(queries.length, 0)
+        }
+    } finally {
+        globalThis.fetch = originalFetch
+    }
+})
+
 test('denied requests stop before route logic and send one response', async () => {
     let calls = 0
     const handler = withUser('POST', async () => {
