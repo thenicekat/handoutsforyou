@@ -3,71 +3,16 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
-import { ResourceByCategory } from '@/types'
-import { axiosInstance } from '@/utils/axiosCache'
+import { useResources } from '@/hooks/useResources'
 import { PlusCircleIcon } from '@heroicons/react/24/solid'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'react-toastify'
+import { useState } from 'react'
 
 export default function HSResources() {
     const [input, setInput] = useState('')
-    const [filterQuery, setFilterQuery] = useState('')
-    const [allResources, setAllResources] = useState<ResourceByCategory>({})
-    const [isLoading, setIsLoading] = useState(false)
-
-    const resources = useMemo(() => {
-        if (!filterQuery) return allResources
-
-        const filteredResources: ResourceByCategory = {}
-        for (const key in allResources) {
-            const filtered = allResources[key].filter(resource =>
-                resource.name.toLowerCase().includes(filterQuery.toLowerCase())
-            )
-            if (filtered.length > 0) {
-                filteredResources[key] = filtered
-            }
-        }
-        return filteredResources
-    }, [allResources, filterQuery])
-
-    const fetchResources = async () => {
-        setIsLoading(true)
-        try {
-            const res = await axiosInstance.get(
-                '/api/higherstudies/resources/get'
-            )
-            const data = res.data
-            if (!data.error) {
-                let resourcesByCategory: ResourceByCategory = {}
-                for (let i = 0; i < data.data.length; i++) {
-                    if (
-                        resourcesByCategory[data.data[i].category] === undefined
-                    ) {
-                        resourcesByCategory[data.data[i].category] = []
-                    }
-                    resourcesByCategory[data.data[i].category].push(
-                        data.data[i]
-                    )
-                }
-                setAllResources(resourcesByCategory)
-            } else {
-                toast.error('Error fetching resources')
-            }
-        } catch (error) {
-            console.error('Error fetching higher studies resources:', error)
-            toast.error('Failed to fetch resources')
-        }
-        setIsLoading(false)
-    }
-
-    const filterResources = () => {
-        setFilterQuery(input)
-    }
-
-    useEffect(() => {
-        fetchResources()
-    }, [])
+    const { resources, isLoading, setQuery } = useResources(
+        '/api/higherstudies/resources/get'
+    )
 
     return (
         <>
@@ -86,11 +31,14 @@ export default function HSResources() {
                                 placeholder="Search..."
                                 className="input input-secondary w-full max-w-xs m-3"
                                 onChange={e => setInput(e.target.value)}
+                                onKeyDown={e => {
+                                    if (e.key === 'Enter') setQuery(input)
+                                }}
                             />
 
                             <button
                                 className="btn btn-outline m-3"
-                                onClick={filterResources}
+                                onClick={() => setQuery(input)}
                             >
                                 Filter
                             </button>

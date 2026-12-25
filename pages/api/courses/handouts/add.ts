@@ -1,11 +1,9 @@
 import { pyqYears } from '@/config/years_sems'
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { googleDriveService } from '@/utils/googleDrive'
 import { trackContribution } from '@/utils/trackContribution'
 import formidable, { Part } from 'formidable'
 import fs from 'fs'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
 export const config = {
     api: {
@@ -15,18 +13,7 @@ export const config = {
 
 const ALLOWLIST_SEMESTERS = pyqYears.slice(0, 3)
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    const { email } = await getUser(req, res)
-    if (req.method !== 'POST') {
-        return res.status(405).json({
-            message: 'Method not allowed',
-            error: true,
-        })
-    }
-
+export default withUser('POST', async (req, res, { email }) => {
     try {
         const rootFolderId = process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID
 
@@ -124,4 +111,4 @@ export default async function handler(
             message: 'Failed to upload handout: ' + error,
         })
     }
-}
+})

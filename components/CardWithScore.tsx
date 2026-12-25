@@ -14,7 +14,7 @@ type Props = {
 export default function CardWithScore({ resource, incrementEP }: Props) {
     const incrementScore = async (id: number, shouldOpen: boolean) => {
         try {
-            const res = await axiosInstance.get(`${incrementEP}?id=${id}`)
+            const res = await axiosInstance.post(`${incrementEP}?id=${id}`)
             const data = res.data
             if (data.error) {
                 toast(data.message)

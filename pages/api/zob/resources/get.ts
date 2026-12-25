@@ -1,15 +1,8 @@
-import { getUser } from '@/pages/api/auth/[...nextauth]'
-import { BaseResponseData } from '@/types'
+import { withUser } from '@/utils/auth'
 import { PLACEMENT_RESOURCES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
-import type { NextApiRequest, NextApiResponse } from 'next'
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<BaseResponseData>
-) {
-    await getUser(req, res)
-
+export default withUser('GET', async (req, res) => {
     const { data, error } = await supabase
         .from(PLACEMENT_RESOURCES)
         .select('id, name, link, created_by, score, category')
@@ -27,4 +20,4 @@ export default async function handler(
         })
         return
     }
-}
+})
