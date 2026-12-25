@@ -1,3 +1,4 @@
+import { resolveBookmarks } from '@/utils/bitsofaBookmarks'
 import { GoogleDriveService } from '@/utils/googleDrive'
 import { filterHandouts } from '@/utils/handouts'
 import assert from 'node:assert/strict'
@@ -132,4 +133,26 @@ test('article summaries retain Drive slugs, authors and order with bounded paral
     assert.deepEqual(posts[0].tags, ['tips'])
     assert.equal(posts[0].content, 'x'.repeat(400))
     assert.ok(peak > 1 && peak <= 6)
+})
+
+test('legacy bookmarks follow Drive filenames and numeric titles remain searchable', async () => {
+    const service = fakeDrive({
+        get: async ({ fileId }: { fileId: string }) => ({
+            data:
+                fileId === '1'
+                    ? '---\ntitle: "R&D"\n---\nText'
+                    : '---\ntitle: 2026\n---\nText',
+        }),
+    })
+    service.listFiles = async () => [
+        { id: '1', name: 'r-d.md' },
+        { id: '2', name: '2026.md' },
+    ]
+    const posts = await service.getArticleSummaries('root')
+    assert.equal(posts[1].title.toLowerCase(), '2026')
+    assert.deepEqual(resolveBookmarks(['rd', 'unlisted'], posts), [
+        'r-d',
+        'unlisted',
+    ])
+    assert.deepEqual(resolveBookmarks(['r-d', 'rd'], posts), ['r-d'])
 })
