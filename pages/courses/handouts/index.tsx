@@ -4,11 +4,12 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { HandoutFormData, HandoutsMap } from '@/types'
+import axiosInstance from '@/utils/axiosCache'
 import { googleDriveService } from '@/utils/googleDrive'
 import { filterHandouts } from '@/utils/handouts'
 import { GetStaticProps } from 'next'
 import dynamic from 'next/dynamic'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 
 const HandoutForm = dynamic(() => import('@/forms/HandoutForm'), {
@@ -67,6 +68,10 @@ export default function Handouts({
         setLimit(pageSize)
         setActualSearch(search)
     }
+
+    useEffect(() => {
+        axiosInstance.get('/api/auth/check').catch(() => {})
+    }, [])
 
     const handleUpload = async (data: HandoutFormData, reset: () => void) => {
         setUploading(true)
