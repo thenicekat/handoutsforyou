@@ -3,61 +3,16 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
-import { ResourceByCategory } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
+import { useResources } from '@/hooks/useResources'
 import { PlusCircleIcon } from '@heroicons/react/24/solid'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { toast } from 'react-toastify'
+import { useState } from 'react'
 
 export default function Resources() {
     const [input, setInput] = useState('')
-    const [resources, setResources] = useState<ResourceByCategory>({})
-    const [isLoading, setIsLoading] = useState(true)
-
-    const fetchResources = async () => {
-        try {
-            const res = await axiosInstance.get('/api/courses/resources/get')
-            if (!res.data.error) {
-                let resourcesByDepartment: ResourceByCategory = {}
-                for (let i = 0; i < res.data.data.length; i++) {
-                    if (
-                        resourcesByDepartment[res.data.data[i].category] ==
-                        undefined
-                    ) {
-                        resourcesByDepartment[res.data.data[i].category] = []
-                    }
-                    resourcesByDepartment[res.data.data[i].category].push(
-                        res.data.data[i]
-                    )
-                }
-                setResources(resourcesByDepartment)
-            } else {
-                toast.error('Error fetching resources')
-            }
-        } catch (error) {
-            toast.error('Error fetching resources')
-        } finally {
-            setIsLoading(false)
-        }
-    }
-
-    const filterResources = () => {
-        let filteredResources: ResourceByCategory = {}
-        for (let key in resources) {
-            let filtered = resources[key].filter(resource =>
-                resource.name.toLowerCase().includes(input.toLowerCase())
-            )
-            if (filtered.length > 0) {
-                filteredResources[key] = filtered
-            }
-        }
-        setResources(filteredResources)
-    }
-
-    useEffect(() => {
-        fetchResources()
-    }, [])
+    const { resources, isLoading, setQuery } = useResources(
+        '/api/courses/resources/get'
+    )
 
     return (
         <>
@@ -76,11 +31,14 @@ export default function Resources() {
                                 placeholder="Search..."
                                 className="input input-secondary w-full max-w-xs m-3"
                                 onChange={e => setInput(e.target.value)}
+                                onKeyDown={e => {
+                                    if (e.key === 'Enter') setQuery(input)
+                                }}
                             />
 
                             <button
                                 className="btn btn-outline m-3"
-                                onClick={filterResources}
+                                onClick={() => setQuery(input)}
                             >
                                 Search
                             </button>

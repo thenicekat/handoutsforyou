@@ -1,7 +1,5 @@
-import { SessionProvider } from 'next-auth/react'
 import '../styles/globals.css'
 
-import type { Session } from 'next-auth'
 import type { AppProps } from 'next/app'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
@@ -9,12 +7,7 @@ import { GoogleAdSense } from 'nextjs-google-adsense'
 import { useEffect } from 'react'
 import { useAntiScraping } from '../hooks/useAntiScraping'
 
-// Use of the <SessionProvider> is mandatory to allow components that call
-// `useSession()` anywhere in your application to access the `session` object.
-export default function App({
-    Component,
-    pageProps: { session, ...pageProps },
-}: AppProps<{ session: Session }>) {
+export default function App({ Component, pageProps }: AppProps) {
     const router = useRouter()
 
     useAntiScraping({
@@ -32,8 +25,10 @@ export default function App({
     }, [])
 
     useEffect(() => {
+        let timer: ReturnType<typeof setTimeout>
         const handleRouteChange = () => {
-            setTimeout(() => {
+            clearTimeout(timer)
+            timer = setTimeout(() => {
                 try {
                     const adsbygoogle = (window as any).adsbygoogle || []
                     adsbygoogle.push({})
@@ -43,6 +38,7 @@ export default function App({
 
         router.events.on('routeChangeComplete', handleRouteChange)
         return () => {
+            clearTimeout(timer)
             router.events.off('routeChangeComplete', handleRouteChange)
         }
     }, [router.events])
@@ -174,9 +170,7 @@ export default function App({
 
             <GoogleAdSense publisherId="pub-8538529975248100" />
 
-            <SessionProvider session={session}>
-                <Component {...pageProps} />
-            </SessionProvider>
+            <Component {...pageProps} />
         </>
     )
 }
