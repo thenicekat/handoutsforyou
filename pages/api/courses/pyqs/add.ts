@@ -1,8 +1,17 @@
 import { withUser } from '@/utils/auth'
 import { googleDriveService } from '@/utils/googleDrive'
+import { MAX_PYQ_BYTES } from '@/utils/pyqUpload'
 import { trackContribution } from '@/utils/trackContribution'
-import formidable, { Part } from 'formidable'
+import formidable, { errors, multipart, octetstream } from 'formidable'
 import fs from 'fs'
+
+const allowedTypes = new Set([
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+])
 
 export const config = {
     api: {
@@ -21,42 +30,73 @@ export default withUser('POST', async (req, res, { email }) => {
             })
         }
 
+        const contentType = req.headers['content-type']
+        const raw = contentType === 'application/octet-stream'
+        const metadata = req.headers['x-pyq-upload']
+        const details =
+            raw && typeof metadata === 'string'
+                ? new URLSearchParams(metadata)
+                : null
+        if (!details && !contentType?.startsWith('multipart/form-data')) {
+            return res
+                .status(415)
+                .json({ error: true, message: 'Unsupported upload format.' })
+        }
+
+        // Formidable only enforces maxFileSize for multipart uploads.
+        if (details && !req.headers['content-length']) {
+            return res
+                .status(411)
+                .json({ error: true, message: 'File size required.' })
+        }
+        if (details && Number(req.headers['content-length']) > MAX_PYQ_BYTES) {
+            return res
+                .status(413)
+                .json({ error: true, message: 'Maximum file size is 4.5 MB.' })
+        }
+
         const form = formidable({
-            maxFileSize: 10 * 1024 * 1024,
-            filter: (part: Part) => {
-                return (
-                    part.mimetype === 'application/pdf' ||
-                    part.mimetype === 'application/msword' ||
-                    part.mimetype ===
-                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-                    part.mimetype === 'application/vnd.ms-excel' ||
-                    part.mimetype ===
-                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-                )
-            },
+            enabledPlugins: [details ? octetstream : multipart],
+            maxFileSize: MAX_PYQ_BYTES,
+            maxTotalFileSize: MAX_PYQ_BYTES,
+            filter: part => part.name === 'file',
         })
 
         const [fields, files] = await form.parse(req)
 
-        const course = Array.isArray(fields.course)
-            ? fields.course[0]
-            : fields.course
-        const professor = Array.isArray(fields.professor)
-            ? fields.professor[0]
-            : fields.professor
-        const year = Array.isArray(fields.year) ? fields.year[0] : fields.year
+        const course = details?.get('course') ?? fields.course?.[0]
+        const professor = details?.get('professor') ?? fields.professor?.[0]
+        const year = details?.get('year') ?? fields.year?.[0]
+        const fileList = files.file ?? []
+        if (details && fileList.length === 1) {
+            if (fileList[0].size > MAX_PYQ_BYTES) {
+                await fs.promises.unlink(fileList[0].filepath)
+                return res.status(413).json({
+                    error: true,
+                    message: 'Maximum file size is 4.5 MB.',
+                })
+            }
+            fileList[0].originalFilename = details.get('name')
+            fileList[0].mimetype = details.get('type')
+        }
 
-        const rawFiles = files.file
-        const fileList = Array.isArray(rawFiles)
-            ? rawFiles
-            : rawFiles
-              ? [rawFiles]
-              : []
-
-        if (!course || !professor || !year || fileList.length === 0) {
+        if (
+            !course ||
+            !professor ||
+            !year ||
+            !fileList.length ||
+            fileList.some(
+                file =>
+                    !file.size ||
+                    !file.originalFilename ||
+                    !allowedTypes.has(file.mimetype ?? '')
+            )
+        ) {
+            for (const file of fileList) await fs.promises.unlink(file.filepath)
             return res.status(400).json({
                 error: true,
-                message: 'Course, professor, year, and file are required',
+                message:
+                    'Select a course, professor, year and valid PDF, Word or Excel files.',
             })
         }
 
@@ -103,6 +143,12 @@ export default withUser('POST', async (req, res, { email }) => {
             },
         })
     } catch (error) {
+        if (error instanceof errors.default && error.httpCode === 413) {
+            return res.status(413).json({
+                error: true,
+                message: 'Upload too large. Maximum file size is 4.5 MB.',
+            })
+        }
         console.error('Error uploading PYQ:', error)
         res.status(500).json({
             error: true,
