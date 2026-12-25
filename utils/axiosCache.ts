@@ -1,38 +1,6 @@
-/**
- * Axios instance with HTTP caching for GET requests.
- * Caches all successful GET responses in memory for 1 hour to reduce API calls,
- * especially beneficial for PWA auth call bombardment prevention.
- */
-
 import axios from 'axios'
-import {
-    AxiosCacheInstance,
-    buildMemoryStorage,
-    setupCache,
-} from 'axios-cache-interceptor'
 
-const axiosInstance: AxiosCacheInstance = setupCache(
-    axios.create({
-        baseURL: '',
-        timeout: 10000,
-    }),
-    {
-        storage: buildMemoryStorage(),
-        cachePredicate: {
-            statusCheck: status => status >= 200 && status < 300,
-            responseMatch: res => {
-                // Only cache GET requests for safety
-                return res.config.method?.toLowerCase() === 'get'
-            },
-        },
-        generateKey: req => {
-            const url = req.url || ''
-            const params = req.params ? JSON.stringify(req.params) : ''
-            return `${req.method?.toUpperCase()}_${url}_${params}`
-        },
-        ttl: 3600000,
-    }
-)
+const axiosInstance = axios.create({ timeout: 10000 })
 
 axiosInstance.interceptors.response.use(
     response => response,
