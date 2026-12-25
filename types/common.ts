@@ -13,10 +13,11 @@ export interface MenuProps {
 }
 
 export type HandoutsPerYearProps = {
-    handouts: any
-    semester: any
-    searchWord: string
+    handouts: { id: string; name: string }[]
+    semester: string
 }
+
+export type HandoutsMap = Record<string, HandoutsPerYearProps['handouts']>
 
 export type Resource = {
     id: number
