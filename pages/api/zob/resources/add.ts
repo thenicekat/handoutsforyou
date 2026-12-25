@@ -1,6 +1,7 @@
 import { withUser } from '@/utils/auth'
 import { PLACEMENT_RESOURCES } from '@/utils/constants'
 import { supabase } from '@/utils/supabase'
+import { trackContribution } from '@/utils/trackContribution'
 
 export default withUser('POST', async (req, res, { email }) => {
     const { name, link, created_by, category } = req.body
@@ -48,6 +49,10 @@ export default withUser('POST', async (req, res, { email }) => {
         res.status(500).json({ message: error.message, error: true })
         return
     } else {
+        await trackContribution({
+            email,
+            contribution_type: 'placement_resource',
+        })
         res.status(200).json({
             message: 'success',
             error: false,

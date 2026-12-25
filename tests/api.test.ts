@@ -129,7 +129,8 @@ function mockDatabase(responses: unknown[]) {
         requests.push(req)
         assert.equal(new URL(req.url).origin, process.env.SUPABASE_URL)
         assert.ok(responses.length, 'unexpected query')
-        return Response.json(responses.shift())
+        const response = responses.shift()
+        return response instanceof Response ? response : Response.json(response)
     }
     return requests
 }
@@ -188,4 +189,52 @@ test('cutoff edit checks ownership in the update', async () => {
     const params = new URL(requests[0].url).searchParams
     assert.equal(params.get('id'), 'eq.42')
     assert.equal(params.get('email'), 'eq.' + email)
+})
+
+test('leaderboard counts an empty cutoff table as zero', async () => {
+    const queries = mockDatabase([
+        [{ contribution_type: 'course_review', sum: 3 }],
+        [{ email, sum: 3 }],
+        [],
+        [{ added_by: email, count: 2 }],
+    ])
+    const { default: handler } = await import('@/pages/api/contributions/stats')
+    const result = await request(handler, 'GET')
+    assert.equal(queries.length, 4)
+    assert.equal(result.data.total, 5)
+    assert.equal(result.data.byUser[email], 5)
+})
+
+test('concurrent contributions can be summed without a unique key', async () => {
+    const requests = mockDatabase([[], [], []])
+    const { trackContribution } = await import('@/utils/trackContribution')
+    const key = { email, contribution_type: 'course_pyq' }
+    await Promise.all([trackContribution(key), trackContribution(key)])
+    await trackContribution({ ...key, count: 3 })
+    assert.equal(requests.length, 3)
+    assert.ok(requests.every(request => request.method === 'POST'))
+    const rows = await Promise.all(requests.map(request => request.json()))
+    assert.deepEqual(
+        rows.map(row => row.count),
+        [1, 1, 3]
+    )
+})
+
+test('tracking a multi-file upload retries after another writer increments the count', async () => {
+    const requests = mockDatabase([
+        Response.json({ code: '23505' }, { status: 409 }),
+        { count: 1 },
+        [],
+        { count: 2 },
+        [{ count: 5 }],
+    ])
+    const { trackContribution } = await import('@/utils/trackContribution')
+    await trackContribution({
+        email,
+        contribution_type: 'course_pyq',
+        count: 3,
+    })
+    assert.equal(requests.length, 5)
+    assert.equal(new URL(requests[4].url).searchParams.get('count'), 'eq.2')
+    assert.deepEqual(await requests[4].json(), { count: 5 })
 })
