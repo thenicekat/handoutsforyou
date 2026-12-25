@@ -7,7 +7,7 @@ import { pyqYears } from '@/config/years_sems'
 import { useCourses, useProfNames } from '@/hooks/useConstants'
 import { CourseDetails, CoursePYQFile, CoursePYQsByYear } from '@/types'
 import axiosInstance from '@/utils/axiosCache'
-import { MAX_PYQ_BYTES, uploadPyqs } from '@/utils/pyqUpload'
+import { fileError, sizeMessage, uploadPyqs } from '@/utils/pyqUpload'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 
@@ -92,9 +92,6 @@ export default function PYQs() {
             toast.error('Please fill all fields')
             return
         }
-        if (!validateFiles(selectedFiles)) {
-            return
-        }
 
         setUploadTotal(selectedFiles.length)
         try {
@@ -122,31 +119,12 @@ export default function PYQs() {
         }
     }
 
-    const validateFiles = (files: File[]) => {
-        const allowedExtensions = ['pdf', 'docx', 'doc', 'xls', 'xlsx']
-        for (const file of files) {
-            const extension = file.name.split('.').pop()
-            if (
-                !extension ||
-                !allowedExtensions.includes(extension.toLowerCase())
-            ) {
-                toast.error(
-                    `Invalid file: ${file.name}. Please upload: ${allowedExtensions.join(', ')}`
-                )
-                return false
-            }
-        }
-        return true
-    }
-
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
             const newFiles = Array.from(e.target.files).filter(file => {
-                if (file.size <= MAX_PYQ_BYTES) return true
-                toast.error(
-                    `Skipped ${file.name}. Maximum file size is 4.5 MB.`
-                )
-                return false
+                const error = fileError(file)
+                if (error) toast.error(`Skipped ${file.name}. ${error}`)
+                return !error
             })
             setSelectedFiles(prev => {
                 const prevSet = new Set(prev.map(f => `${f.name}-${f.size}`))
@@ -263,20 +241,24 @@ export default function PYQs() {
                                     htmlFor="pyq-files"
                                     className="block text-sm font-medium mb-2"
                                 >
-                                    Files (max 4.5 MB each)
+                                    Files
                                 </label>
                                 <input
                                     id="pyq-files"
                                     type="file"
                                     accept=".pdf,.doc,.docx,.xls,.xlsx"
                                     multiple
-                                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="peer sr-only"
                                     onChange={handleFileSelect}
                                 />
+                                <label
+                                    htmlFor="pyq-files"
+                                    className="btn btn-outline w-full peer-focus-visible:ring-2"
+                                >
+                                    Choose files
+                                </label>
                                 <p className="text-xs text-gray-400 mt-1">
-                                    We’ll upload large selections in batches and
-                                    remove each file from the list after it
-                                    uploads.
+                                    {sizeMessage} Files upload one at a time.
                                 </p>
                                 {selectedFiles.length > 0 && (
                                     <div className="mt-3 space-y-2">

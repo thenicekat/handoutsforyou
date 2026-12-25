@@ -1,4 +1,4 @@
-import { uploadPyqs } from '@/utils/pyqUpload'
+import { pyqType, uploadPyqs } from '@/utils/pyqUpload'
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 
@@ -9,76 +9,53 @@ afterEach(() => {
 
 const details = { course: 'CS', professor: 'Müller & Rao', year: '2026' }
 const pdf = (name: string, size: number) =>
-    new File([new Uint8Array(size)], name, { type: 'application/pdf' })
+    new File([new Uint8Array(size)], name)
 
-test('groups small PYQs and gives a 4.5 MB file the whole request body', async () => {
-    const sizes: number[] = []
-    const remaining: number[] = []
-    globalThis.fetch = async (_, init) => {
-        assert.ok(init)
-        const req = new Request('https://example.org', init)
-        sizes.push((await req.arrayBuffer()).byteLength)
-        if (init.body instanceof FormData) {
-            assert.equal(init.body.get('professor'), details.professor)
-            assert.equal(init.body.getAll('file').length, 2)
-        } else {
-            const metadata = new URLSearchParams(
-                req.headers.get('X-PYQ-Upload')!
-            )
-            assert.equal(metadata.get('name'), '試 + %.pdf')
-            assert.equal(metadata.get('professor'), details.professor)
-            assert.equal(metadata.get('type'), 'application/pdf')
-        }
+test('a full-size file fits without multipart overhead or browser MIME metadata', async () => {
+    const file = pdf('試 + %.pdf', 4_500_000)
+    globalThis.fetch = async (url, init) => {
+        const req = new Request(
+            new URL(String(url), 'https://example.org'),
+            init
+        )
+        const params = new URL(req.url).searchParams
+        assert.equal(params.get('professor'), details.professor)
+        assert.equal(params.get('name'), file.name)
+        assert.equal(
+            pyqType(file.name, req.headers.get('content-type') ?? ''),
+            'application/pdf'
+        )
+        assert.equal((await req.arrayBuffer()).byteLength, 4_500_000)
         return Response.json({ error: false })
     }
-
-    await uploadPyqs(
-        [
-            pdf('a.pdf', 2_000_000),
-            pdf('b.pdf', 2_000_000),
-            pdf('試 + %.pdf', 4_500_000),
-        ],
-        details,
-        files => remaining.push(files.length)
+    await uploadPyqs([file], details, remaining =>
+        assert.equal(remaining.length, 0)
     )
-    assert.deepEqual(remaining, [1, 0])
-    assert.ok(sizes[0] > 4_000_000 && sizes[0] <= 4_500_000)
-    assert.equal(sizes[1], 4_500_000)
 })
 
-test('rejects an oversized file by name before sending anything', async () => {
+test('rejects oversized files before sending them', async () => {
     globalThis.fetch = () => assert.fail('Unexpected request')
     await assert.rejects(
-        uploadPyqs(
-            [pdf('a.pdf', 1), pdf('large.pdf', 4_500_001)],
-            details,
-            () => assert.fail()
-        ),
-        /large.pdf exceeds 4.5 MB/
+        uploadPyqs([pdf('large.pdf', 4_500_001)], details, () => assert.fail()),
+        /4\.5 MB/
     )
 })
 
-test('a plain-text 413 leaves only unconfirmed batches selected for retry', async () => {
-    const files = [
-        pdf('a.pdf', 3_000_000),
-        pdf('b.pdf', 3_000_000),
-        pdf('c.pdf', 3_000_000),
-    ]
-    let pending = files
-    let calls = 0
-    globalThis.fetch = async () =>
-        ++calls === 1
-            ? Response.json({ error: false })
-            : new Response('FUNCTION_PAYLOAD_TOO_LARGE', { status: 413 })
-    await assert.rejects(
-        uploadPyqs(files, details, rest => {
+test('a retry after a plain-text 413 skips completed files', async () => {
+    let pending = [pdf('a.pdf', 10), pdf('b.pdf', 10), pdf('c.pdf', 10)]
+    const sent: string[] = []
+    globalThis.fetch = async (_, init) => {
+        sent.push((init?.body as File).name)
+        return sent.length === 2
+            ? new Response('Too large', { status: 413 })
+            : Response.json({ error: false })
+    }
+    const send = () =>
+        uploadPyqs(pending, details, rest => {
             pending = rest
-        }),
-        /4.5 MB/
-    )
-    assert.equal(calls, 2)
-    assert.deepEqual(
-        pending.map(file => file.name),
-        ['b.pdf', 'c.pdf']
-    )
+        })
+    await assert.rejects(send(), /4\.5 MB/)
+    await send()
+    assert.deepEqual(sent, ['a.pdf', 'b.pdf', 'b.pdf', 'c.pdf'])
+    assert.equal(pending.length, 0)
 })
