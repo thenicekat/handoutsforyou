@@ -10,23 +10,26 @@ export async function trackContribution({
     count = 1,
 }: ContributionData) {
     const key = { email, contribution_type }
+    // The leaderboard sums rows, so independent inserts are safe even when
+    // two first-time contributions arrive together.
+    const { error: insertError } = await supabase
+        .from(CONTRIBUTIONS)
+        .insert({ ...key, count })
+    if (!insertError) return
+    if (insertError.code !== '23505') {
+        console.error('Unable to create contribution', insertError.code)
+        return
+    }
+
+    // A unique key requires incrementing the existing row instead.
     for (let attempt = 0; attempt < 3; attempt++) {
         const { data, error } = await supabase
             .from(CONTRIBUTIONS)
             .select('count')
             .match(key)
-            .maybeSingle()
+            .single()
         if (error) {
             console.error('Unable to read contribution count', error.code)
-            return
-        }
-        if (!data) {
-            const { error } = await supabase
-                .from(CONTRIBUTIONS)
-                .insert({ ...key, count })
-            if (error?.code === '23505') continue
-            if (error)
-                console.error('Unable to create contribution', error.code)
             return
         }
         const update = supabase
