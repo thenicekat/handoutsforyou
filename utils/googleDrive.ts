@@ -5,6 +5,8 @@ import { Readable } from 'stream'
 import { ChronicleMap, GoogleDriveFile, GoogleDrivePSChronicles } from '@/types'
 import { convertGDriveDataToPost } from './bitsofaHelperFunctions'
 
+type ListResult = { data: drive_v3.Schema$FileList }
+
 // Keep Drive request bursts bounded and results in listing order.
 async function mapDriveItems<T, R>(items: T[], read: (item: T) => Promise<R>) {
     const results: R[] = []
@@ -77,16 +79,15 @@ export class GoogleDriveService {
             let pageToken: string | undefined = undefined
 
             do {
-                const response: { data: drive_v3.Schema$FileList } =
-                    await this.drive.files.list({
-                        q: `'${folderId}' in parents and trashed = false`,
-                        fields: 'nextPageToken, files(id, name, mimeType, size, createdTime)',
-                        orderBy: 'name',
-                        supportsAllDrives: true,
-                        includeItemsFromAllDrives: true,
-                        pageSize: this.BATCH_SIZE,
-                        pageToken,
-                    })
+                const response: ListResult = await this.drive.files.list({
+                    q: `'${folderId}' in parents and trashed = false`,
+                    fields: 'nextPageToken, files(id, name, mimeType, size, createdTime)',
+                    orderBy: 'name',
+                    supportsAllDrives: true,
+                    includeItemsFromAllDrives: true,
+                    pageSize: this.BATCH_SIZE,
+                    pageToken,
+                })
 
                 const files = response.data.files || []
                 allFiles.push(...files)
@@ -111,16 +112,15 @@ export class GoogleDriveService {
             const allFolders: drive_v3.Schema$File[] = []
 
             do {
-                const response: { data: drive_v3.Schema$FileList } =
-                    await this.drive.files.list({
-                        q: `'${folderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
-                        fields: 'nextPageToken, files(id, name, mimeType, createdTime)',
-                        orderBy: 'name',
-                        supportsAllDrives: true,
-                        includeItemsFromAllDrives: true,
-                        pageSize: this.BATCH_SIZE,
-                        pageToken,
-                    })
+                const response: ListResult = await this.drive.files.list({
+                    q: `'${folderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+                    fields: 'nextPageToken, files(id, name, mimeType, createdTime)',
+                    orderBy: 'name',
+                    supportsAllDrives: true,
+                    includeItemsFromAllDrives: true,
+                    pageSize: this.BATCH_SIZE,
+                    pageToken,
+                })
 
                 const folders = response.data.files || []
                 allFolders.push(...folders)
@@ -439,7 +439,7 @@ export class GoogleDriveService {
      */
     async uploadFile(
         fileName: string,
-        fileStream: Readable,
+        file: Buffer | Readable,
         parentFolderId: string,
         mimeType: string
     ): Promise<GoogleDriveFile> {
@@ -452,7 +452,7 @@ export class GoogleDriveService {
 
             const media = {
                 mimeType,
-                body: fileStream,
+                body: Buffer.isBuffer(file) ? Readable.from(file) : file,
             }
 
             const response = await this.drive.files.create({
