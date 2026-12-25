@@ -7,6 +7,7 @@ import { pyqYears } from '@/config/years_sems'
 import { useCourses, useProfNames } from '@/hooks/useConstants'
 import { CourseDetails, CoursePYQFile, CoursePYQsByYear } from '@/types'
 import axiosInstance from '@/utils/axiosCache'
+import { fileError, sizeMessage, uploadPyqs } from '@/utils/pyqUpload'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 
@@ -22,13 +23,18 @@ export default function PYQs() {
 
     const [loading, setLoading] = useState(true)
     const [loadingPyqs, setLoadingPyqs] = useState(false)
-    const [uploading, setUploading] = useState(false)
+    const [uploadTotal, setUploadTotal] = useState(0)
+    const uploading = uploadTotal > 0
 
     const [showUploadForm, setShowUploadForm] = useState(false)
     const [uploadCourse, setUploadCourse] = useState('')
     const [uploadYear, setUploadYear] = useState('')
     const [selectedFiles, setSelectedFiles] = useState<File[]>([])
     const [uploadProfessor, setUploadProfessor] = useState('')
+
+    const progress = uploading
+        ? `Uploaded ${uploadTotal - selectedFiles.length} of ${uploadTotal}`
+        : ''
 
     useEffect(() => {
         fetchCourses()
@@ -86,67 +92,40 @@ export default function PYQs() {
             toast.error('Please fill all fields')
             return
         }
-        if (!validateFiles(selectedFiles)) {
-            return
-        }
 
-        setUploading(true)
-
+        setUploadTotal(selectedFiles.length)
         try {
-            const formData = new FormData()
-            formData.append('course', uploadCourse)
-            formData.append('year', uploadYear)
-            formData.append('professor', uploadProfessor)
-
-            selectedFiles.forEach(file => {
-                formData.append('file', file)
-            })
-
-            const response = await fetch('/api/courses/pyqs/add', {
-                method: 'POST',
-                body: formData,
-            })
-
-            const data = await response.json()
-
-            if (!data.error) {
-                toast.success('PYQ uploaded successfully!')
-                setShowUploadForm(false)
-                setUploadCourse('')
-                setUploadYear('')
-                setUploadProfessor('')
-                setSelectedFiles([])
-                fetchCourses()
-            } else {
-                toast.error(data.message || 'Failed to upload PYQ')
-            }
+            await uploadPyqs(
+                selectedFiles,
+                {
+                    course: uploadCourse,
+                    year: uploadYear,
+                    professor: uploadProfessor,
+                },
+                setSelectedFiles
+            )
+            toast.success('PYQs uploaded successfully!')
+            setShowUploadForm(false)
+            setUploadCourse('')
+            setUploadYear('')
+            setUploadProfessor('')
+            fetchCourses()
         } catch (error) {
-            toast.error('Error uploading PYQ: ' + error)
+            toast.error(
+                error instanceof Error ? error.message : 'Failed to upload PYQ.'
+            )
         } finally {
-            setUploading(false)
+            setUploadTotal(0)
         }
-    }
-
-    const validateFiles = (files: File[]) => {
-        const allowedExtensions = ['pdf', 'docx', 'doc', 'xls', 'xlsx']
-        for (const file of files) {
-            const extension = file.name.split('.').pop()
-            if (
-                !extension ||
-                !allowedExtensions.includes(extension.toLowerCase())
-            ) {
-                toast.error(
-                    `Invalid file: ${file.name}. Please upload: ${allowedExtensions.join(', ')}`
-                )
-                return false
-            }
-        }
-        return true
     }
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            const newFiles = Array.from(e.target.files)
+            const newFiles = Array.from(e.target.files).filter(file => {
+                const error = fileError(file)
+                if (error) toast.error(`Skipped ${file.name}. ${error}`)
+                return !error
+            })
             setSelectedFiles(prev => {
                 const prevSet = new Set(prev.map(f => `${f.name}-${f.size}`))
                 const uniqueNewFiles = newFiles.filter(
@@ -217,7 +196,10 @@ export default function PYQs() {
                 <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                     <div className="bg-black rounded-lg p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
                         <h2 className="text-2xl font-bold mb-4">Upload PYQ</h2>
-                        <form onSubmit={handleUpload}>
+                        <div role="status" className="sr-only">
+                            {progress}
+                        </div>
+                        <form onSubmit={handleUpload} inert={uploading}>
                             <div className="mb-4">
                                 <label className="block text-sm font-medium mb-2">
                                     Course Name
@@ -255,16 +237,29 @@ export default function PYQs() {
                             </div>
 
                             <div className="mb-4">
-                                <label className="block text-sm font-medium mb-2">
-                                    File(s)
+                                <label
+                                    htmlFor="pyq-files"
+                                    className="block text-sm font-medium mb-2"
+                                >
+                                    Files
                                 </label>
                                 <input
+                                    id="pyq-files"
                                     type="file"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx"
                                     multiple
-                                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="peer sr-only"
                                     onChange={handleFileSelect}
                                 />
-                                {/* Selected Files List */}
+                                <label
+                                    htmlFor="pyq-files"
+                                    className="btn btn-outline w-full peer-focus-visible:ring-2"
+                                >
+                                    Choose files
+                                </label>
+                                <p className="text-xs text-gray-400 mt-1">
+                                    {sizeMessage} Files upload one at a time.
+                                </p>
                                 {selectedFiles.length > 0 && (
                                     <div className="mt-3 space-y-2">
                                         {selectedFiles.map((file, index) => (
@@ -321,7 +316,7 @@ export default function PYQs() {
                                     className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50"
                                     disabled={uploading}
                                 >
-                                    {uploading ? 'Uploading...' : 'Upload'}
+                                    {progress || 'Upload'}
                                 </button>
                             </div>
                         </form>
