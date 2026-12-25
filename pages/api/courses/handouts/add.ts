@@ -14,6 +14,7 @@ export const config = {
 const ALLOWLIST_SEMESTERS = pyqYears.slice(0, 3)
 
 export default withUser('POST', async (req, res, { email }) => {
+    const temporaryFiles: string[] = []
     try {
         const rootFolderId = process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID
 
@@ -36,6 +37,7 @@ export default withUser('POST', async (req, res, { email }) => {
             },
         })
 
+        form.on('fileBegin', (_, file) => temporaryFiles.push(file.filepath))
         const [fields, files] = await form.parse(req)
 
         const course = Array.isArray(fields.course)
@@ -77,17 +79,14 @@ export default withUser('POST', async (req, res, { email }) => {
             }
         }
 
-        const fileBuffer = fs.readFileSync(file.filepath)
         const fileExtension = file.originalFilename?.split('.').pop() || 'pdf'
 
         const uploadedFile = await googleDriveService.uploadFile(
             course + ' handout.' + fileExtension,
-            fileBuffer,
+            fs.createReadStream(file.filepath),
             semesterFolderId,
             file.mimetype || 'application/pdf'
         )
-
-        fs.unlinkSync(file.filepath)
 
         await trackContribution({
             email: email,
@@ -110,5 +109,15 @@ export default withUser('POST', async (req, res, { email }) => {
             error: true,
             message: 'Failed to upload handout: ' + error,
         })
+    } finally {
+        await Promise.all(
+            temporaryFiles.map(path =>
+                fs.promises
+                    .rm(path, { force: true })
+                    .catch(error =>
+                        console.error('Temporary file cleanup failed', error)
+                    )
+            )
+        )
     }
 })
