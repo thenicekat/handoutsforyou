@@ -200,7 +200,8 @@ export default function CourseGradingForm({
         setShowParsedData(false)
     }
 
-    const resetForm = () => {
+    useEffect(() => {
+        if (!resetTrigger) return
         setParsedData(null)
         setShowParsedData(false)
         reset({
@@ -211,14 +212,7 @@ export default function CourseGradingForm({
             gradingData: '',
             averageMark: '',
         })
-    }
-
-    // Reset form when resetTrigger changes
-    useEffect(() => {
-        if (resetTrigger) {
-            resetForm()
-        }
-    }, [resetTrigger])
+    }, [resetTrigger, reset])
 
     if (showParsedData && parsedData) {
         const formData = watch()

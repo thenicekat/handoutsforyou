@@ -4,6 +4,9 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+// Exercise the real Supabase query builder against canned HTTP responses.
+process.env.SUPABASE_URL = 'http://localhost:54321'
+process.env.SUPABASE_API_KEY = 'test'
 const auth = require('next-auth/next')
 const email = 'f20210001@hyderabad.bits-pilani.ac.in'
 const signedIn = async () => ({ user: { email } })
@@ -37,6 +40,46 @@ async function request(
     assert.equal(replies.length, 1)
     return { status, headers, ...replies[0] }
 }
+
+test('grading and review queries apply course and professor filters independently', async () => {
+    const queries: URLSearchParams[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = async url => {
+        const requestUrl = new URL(url instanceof Request ? url.url : url)
+        assert.equal(requestUrl.origin, process.env.SUPABASE_URL)
+        queries.push(requestUrl.searchParams)
+        return Response.json([])
+    }
+    try {
+        const grading = await import('@/pages/api/courses/grading/get')
+        const reviews = await import('@/pages/api/courses/reviews/get')
+        for (const handler of [grading.default, reviews.default]) {
+            for (const course of ['', 'Math']) {
+                for (const prof of ['', 'Professor']) {
+                    const result = await request(handler, 'GET', {
+                        course,
+                        prof,
+                    })
+                    assert.equal(result.status, 200)
+                    const query = queries.shift()!
+                    assert.equal(query.get('course'), course ? 'eq.Math' : null)
+                    assert.equal(
+                        query.get('prof'),
+                        prof ? 'eq.Professor' : null
+                    )
+                    assert.ok(!query.get('select')?.includes('email'))
+                }
+            }
+            const invalid = await request(handler, 'GET', {
+                course: ['A', 'B'],
+            })
+            assert.equal(invalid.status, 400)
+            assert.equal(queries.length, 0)
+        }
+    } finally {
+        globalThis.fetch = originalFetch
+    }
+})
 
 test('denied requests stop before route logic and send one response', async () => {
     let calls = 0
@@ -77,4 +120,72 @@ test('authorized alumni are mapped to campus accounts', async () => {
     } finally {
         auth.getServerSession = signedIn
     }
+})
+
+function mockDatabase(responses: unknown[]) {
+    const requests: Request[] = []
+    globalThis.fetch = async (url, options) => {
+        const req = new Request(url, options)
+        requests.push(req)
+        assert.equal(new URL(req.url).origin, process.env.SUPABASE_URL)
+        assert.ok(responses.length, 'unexpected query')
+        return Response.json(responses.shift())
+    }
+    return requests
+}
+
+test('cutoffs stop at the final partial page and redact private rows', async () => {
+    const requests = mockDatabase([
+        Array.from({ length: 1000 }, (_, id) => ({
+            id,
+            public: true,
+            name: 'Published',
+        })),
+        [
+            {
+                id: 1000,
+                public: false,
+                name: 'Private',
+                id_number: '2021A7PS0001H',
+            },
+            { id: 1001, public: false, name: 'Private', id_number: null },
+        ],
+    ])
+    const { default: handler } = await import('@/pages/api/ps/cutoffs/ps1')
+    const result = await request(handler, 'GET', { year: '2025' })
+    assert.equal(result.status, 200)
+    assert.equal(result.data.length, 1002)
+    assert.equal(result.data[0].name, 'Published')
+    assert.equal(result.data[1000].name, 'REDACTED')
+    assert.equal(result.data[1000].id_number, '2021A7PSXXXXH')
+    assert.equal(result.data[1001].id_number, 'REDACTED')
+    assert.equal(requests.length, 2)
+    const params = new URL(requests[1].url).searchParams
+    assert.equal(params.get('offset'), '1000')
+    assert.equal(params.get('order'), 'created_at.desc,id.desc')
+})
+
+test('cutoff edit checks ownership in the update', async () => {
+    const requests = mockDatabase([[]])
+    const { default: handler } = await import('@/pages/api/ps/cutoffs/edit')
+    const result = await request(
+        handler,
+        'POST',
+        {},
+        {
+            id: 42,
+            typeOfPS: 'ps1',
+            yearAndSem: '2025',
+            allotmentRound: '1',
+            station: 'Company',
+            cgpa: 8,
+            preference: 1,
+        }
+    )
+    assert.equal(result.status, 403)
+    assert.equal(requests.length, 1)
+    assert.equal(requests[0].method, 'PATCH')
+    const params = new URL(requests[0].url).searchParams
+    assert.equal(params.get('id'), 'eq.42')
+    assert.equal(params.get('email'), 'eq.' + email)
 })
