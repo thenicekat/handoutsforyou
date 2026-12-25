@@ -9,13 +9,20 @@ import { convertGDriveDataToPost } from './bitsofaHelperFunctions'
 async function mapDriveItems<T, R>(items: T[], read: (item: T) => Promise<R>) {
     const results: R[] = []
     let next = 0
+    let failure: { error: unknown } | undefined
     async function worker() {
-        while (next < items.length) {
+        while (!failure && next < items.length) {
             const index = next++
-            results[index] = await read(items[index])
+            try {
+                results[index] = await read(items[index])
+            } catch (error) {
+                failure ??= { error }
+            }
         }
     }
+    // Let in-flight reads settle before the caller handles the failure.
     await Promise.all(Array.from({ length: Math.min(6, items.length) }, worker))
+    if (failure) throw failure.error
     return results
 }
 
