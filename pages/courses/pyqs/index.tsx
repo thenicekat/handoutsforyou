@@ -12,8 +12,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'react-toastify'
 
 export default function PYQs() {
-    const courseNames = useCourses()
-    const profNamesList = useProfNames()
+    const [showUploadForm, setShowUploadForm] = useState(false)
+    const courseNames = useCourses(showUploadForm)
+    const profNamesList = useProfNames(showUploadForm)
     const [courses, setCourses] = useState<CourseDetails[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [selectedCourse, setSelectedCourse] = useState<CourseDetails | null>(
@@ -26,7 +27,6 @@ export default function PYQs() {
     const [uploadTotal, setUploadTotal] = useState(0)
     const uploading = uploadTotal > 0
 
-    const [showUploadForm, setShowUploadForm] = useState(false)
     const [uploadCourse, setUploadCourse] = useState('')
     const [uploadYear, setUploadYear] = useState('')
     const [selectedFiles, setSelectedFiles] = useState<File[]>([])
