@@ -52,7 +52,10 @@ export class GoogleDriveService {
     /**
      * List files in a Google Drive folder with pagination support
      */
-    async listFiles(folderId: string): Promise<drive_v3.Schema$File[]> {
+    async listFiles(
+        folderId: string,
+        fields = 'id, name, mimeType, size, createdTime'
+    ): Promise<drive_v3.Schema$File[]> {
         await this.initializeAuth()
         try {
             const allFiles: drive_v3.Schema$File[] = []
@@ -61,7 +64,7 @@ export class GoogleDriveService {
             do {
                 const response: any = await this.drive.files.list({
                     q: `'${folderId}' in parents and trashed = false`,
-                    fields: 'nextPageToken, files(id, name, mimeType, size, createdTime)',
+                    fields: `nextPageToken, files(${fields})`,
                     orderBy: 'name',
                     supportsAllDrives: true,
                     includeItemsFromAllDrives: true,
