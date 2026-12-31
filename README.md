@@ -111,9 +111,18 @@ pnpm dlx supabase db reset
 Populate the following env variables from supabase studio.
 
 ```
-SUPABASE_API_KEY=""
+SUPABASE_SERVICE_KEY=""
+SHARED_READ_LIMIT=1
 SUPABASE_URL=""
 ```
+
+#### Protecting an existing deployment
+
+1. Set `SUPABASE_SERVICE_KEY` to the server-only secret or service role key. Keep it out of browser bundles and `NEXT_PUBLIC_*` variables. Deploy the updated server with `SHARED_READ_LIMIT=0` and verify authenticated reads before applying the migration. The legacy `SUPABASE_API_KEY` fallback is for the transition.
+2. Apply [the content access migration](supabase/migrations/20261231000100_protect_content.sql) to the intended database. It revokes direct access for anonymous and Supabase-authenticated clients on the listed app tables. The app authenticates students through NextAuth. Check any separate Supabase clients before the switch. Never run a database reset on production. If you use the SQL Editor, record version `20261231000100` for reconciliation with the Supabase CLI migration history before the next database push.
+3. Set `SHARED_READ_LIMIT=1`, remove the legacy key from the deployment and redeploy. Verify that signed-in requests work, signed-out API requests return 401 and the anonymous database role cannot read placement records. The shared counter uses an HMAC of the normalized account and scope. A failed counter check returns 503. With the flag off, counters only cover one running instance.
+
+Read limits use fixed minute and hour windows. Regular reads allow 45 per minute and 300 per hour. Internship, cutoff, past paper and confession reads share a separate allowance of 15 per minute and 100 per hour. A 429 response includes `Retry-After` in seconds. Adjust these limits in [readLimit.ts](utils/readLimit.ts) based on legitimate usage.
 
 #### Stop the Supabase Instance
 
@@ -160,7 +169,7 @@ After Supabase starts, a local Supabase Studio URL will be displayed in the term
 
 - Explore and edit your database
 - Run SQL queries
-- Retrieve your Supabase API credentials (URL and anon key) for local development
+- Retrieve your Supabase API credentials (URL and server-only service role key) for local development
 
 ### Course Reviews.
 

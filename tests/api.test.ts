@@ -7,6 +7,8 @@ import { test } from 'node:test'
 // Exercise the real Supabase query builder against canned HTTP responses.
 process.env.SUPABASE_URL = 'http://localhost:54321'
 process.env.SUPABASE_API_KEY = 'test'
+delete process.env.SUPABASE_SERVICE_KEY
+delete process.env.SHARED_READ_LIMIT
 const auth = require('next-auth/next')
 const email = 'f20210001@hyderabad.bits-pilani.ac.in'
 const signedIn = async () => ({ user: { email } })
@@ -188,4 +190,65 @@ test('cutoff edit checks ownership in the update', async () => {
     const params = new URL(requests[0].url).searchParams
     assert.equal(params.get('id'), 'eq.42')
     assert.equal(params.get('email'), 'eq.' + email)
+})
+
+test('campus and alumni aliases share a read limit with Retry-After', async () => {
+    const handler = withUser(
+        'GET',
+        async (_req, res) => {
+            res.status(200).json({ error: false, message: 'ok' })
+        },
+        'bulk'
+    )
+    const start = Date.now()
+    const originalNow = Date.now
+    try {
+        Date.now = () => start
+        auth.getServerSession = async () => ({
+            user: { email: 'f20219999@hyderabad.bits-pilani.ac.in' },
+        })
+        for (let i = 0; i < 15; i++)
+            assert.equal((await request(handler, 'GET')).status, 200)
+        auth.getServerSession = async () => ({
+            user: { email: 'f20219999h@alumni.bits-pilani.ac.in' },
+        })
+        const denied = await request(handler, 'GET')
+        assert.equal(denied.status, 429)
+        assert.ok(Number(denied.headers.get('Retry-After')) > 0)
+        Date.now = () => start + 60000
+        assert.equal((await request(handler, 'GET')).status, 200)
+    } finally {
+        Date.now = originalNow
+        auth.getServerSession = signedIn
+    }
+})
+
+test('shared limiting uses a pseudonymous key and fails closed on RPC failure', async () => {
+    const handler = withUser('GET', async (_req, res) => {
+        res.status(200).json({ error: false, message: 'ok' })
+    })
+    const secret = process.env.NEXTAUTH_SECRET
+    const fetch = globalThis.fetch
+    try {
+        process.env.SHARED_READ_LIMIT = '1'
+        process.env.NEXTAUTH_SECRET = 'local-test'
+        const requests = mockDatabase([0, 17, null])
+        assert.equal((await request(handler, 'GET')).status, 200)
+        const body = await requests[0].json()
+        assert.match(body.actor, /^[0-9a-f]{64}$/)
+        assert.doesNotMatch(JSON.stringify(body), /@/)
+        assert.equal(
+            new URL(requests[0].url).pathname,
+            '/rest/v1/rpc/consume_read'
+        )
+        const blocked = await request(handler, 'GET')
+        assert.equal(blocked.status, 429)
+        assert.equal(blocked.headers.get('Retry-After'), '17')
+        assert.equal((await request(handler, 'GET')).status, 503)
+    } finally {
+        globalThis.fetch = fetch
+        delete process.env.SHARED_READ_LIMIT
+        if (secret === undefined) delete process.env.NEXTAUTH_SECRET
+        else process.env.NEXTAUTH_SECRET = secret
+    }
 })

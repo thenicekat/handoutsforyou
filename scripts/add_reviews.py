@@ -9,7 +9,7 @@ import dotenv
 dotenv.load_dotenv(dotenv_path="./../.env.local")
 
 url: str = os.environ.get("SUPABASE_URL")
-key: str = os.environ.get("SUPABASE_API_KEY")
+key: str = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_API_KEY")
 supabase: Client = create_client(url, key)
 
 course = ""

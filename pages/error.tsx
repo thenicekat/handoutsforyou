@@ -53,7 +53,8 @@ export default function ErrorPage() {
         if (!router.isReady) return
 
         const { error } = router.query
-        if (error && typeof error === 'string' && error in errorMessages) {
+        if (error === 'AccessDenied') setErrorType('UnauthorizedEmail')
+        else if (error && typeof error === 'string' && error in errorMessages) {
             setErrorType(error as keyof typeof errorMessages)
         }
         setIsLoading(false)
@@ -96,7 +97,8 @@ export default function ErrorPage() {
                             {errorContent.message}
                         </p>
                         <div className="mt-4 space-y-3">
-                            {errorType === 'Unauthorized' && (
+                            {(errorType === 'Unauthorized' ||
+                                errorType === 'UnauthorizedEmail') && (
                                 <button
                                     className="bg-gradient-to-r from-teal-400 to-blue-500 text-white font-semibold py-2 px-4 rounded-lg hover:scale-105 transition-transform"
                                     onClick={handleSignIn}
