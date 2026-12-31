@@ -7,8 +7,6 @@ import { test } from 'node:test'
 // Exercise the real Supabase query builder against canned HTTP responses.
 process.env.SUPABASE_URL = 'http://localhost:54321'
 process.env.SUPABASE_API_KEY = 'test'
-delete process.env.SUPABASE_SERVICE_KEY
-delete process.env.SHARED_READ_LIMIT
 const auth = require('next-auth/next')
 const email = 'f20210001@hyderabad.bits-pilani.ac.in'
 const signedIn = async () => ({ user: { email } })
@@ -199,7 +197,7 @@ test('campus and alumni aliases share a read limit with Retry-After', async () =
     })
     const read = () =>
         request(handler, 'GET', {}, undefined, '/api/zob/ctcs/get?year=2026')
-    const start = Date.now()
+    const start = Date.UTC(2026, 0, 1, 0, 0, 43)
     const originalNow = Date.now
     try {
         Date.now = () => start
@@ -212,58 +210,28 @@ test('campus and alumni aliases share a read limit with Retry-After', async () =
         })
         const denied = await read()
         assert.equal(denied.status, 429)
-        assert.ok(Number(denied.headers.get('Retry-After')) > 0)
-        Date.now = () => start + 60000
-        assert.equal((await read()).status, 200)
-    } finally {
-        Date.now = originalNow
-        auth.getServerSession = signedIn
-    }
-})
-
-test('shared limiting uses a pseudonymous key and fails closed on RPC failure', async () => {
-    const handler = withUser('GET', async (_req, res) => {
-        res.status(200).json({ error: false, message: 'ok' })
-    })
-    const secret = process.env.NEXTAUTH_SECRET
-    const fetch = globalThis.fetch
-    try {
-        process.env.SHARED_READ_LIMIT = '1'
-        process.env.NEXTAUTH_SECRET = 'local-test'
-        const requests = mockDatabase([0, 17, null])
-        const check = () =>
-            request(handler, 'GET', {}, undefined, '/api/auth/check')
-        assert.equal((await check()).status, 200)
-        assert.equal(requests.length, 0)
-        assert.equal((await request(handler, 'GET')).status, 200)
-        const body = await requests[0].json()
-        assert.equal(body.per_minute, 45)
-        assert.equal(body.per_hour, 300)
-        assert.match(body.actor, /^[0-9a-f]{64}$/)
-        assert.doesNotMatch(JSON.stringify(body), /@/)
-        assert.equal(
-            new URL(requests[0].url).pathname,
-            '/rest/v1/rpc/consume_read'
-        )
+        assert.equal(denied.headers.get('Retry-After'), '17')
         const open = withUser('POST', async () =>
             assert.fail('blocked request reached handler')
         )
-        const blocked = await request(
+        const file = await request(
             open,
             'POST',
             {},
             undefined,
             '/api/zob/resources/score/?id=1'
         )
-        assert.equal((await requests[1].json()).per_minute, 15)
-        assert.equal(blocked.status, 429)
-        assert.equal(blocked.headers.get('Retry-After'), '17')
-        assert.equal((await request(handler, 'GET')).status, 503)
+        assert.equal(file.status, 429)
+        assert.equal(
+            (await request(handler, 'GET', {}, undefined, '/api/auth/check'))
+                .status,
+            200
+        )
+        Date.now = () => start + 17000
+        assert.equal((await read()).status, 200)
     } finally {
-        globalThis.fetch = fetch
-        delete process.env.SHARED_READ_LIMIT
-        if (secret === undefined) delete process.env.NEXTAUTH_SECRET
-        else process.env.NEXTAUTH_SECRET = secret
+        Date.now = originalNow
+        auth.getServerSession = signedIn
     }
 })
 

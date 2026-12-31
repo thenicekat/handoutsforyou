@@ -11,6 +11,11 @@ axiosInstance.interceptors.response.use(
                 window.location.assign('/error?error=Unauthorized')
             }
         }
+        if (status === 503) {
+            if (typeof window !== 'undefined') {
+                window.location.assign('/contribute')
+            }
+        }
         return Promise.reject(error)
     }
 )

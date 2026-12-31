@@ -82,15 +82,7 @@ export function withUser(method: 'GET' | 'POST', handler: Handler) {
         const account = email.endsWith(ALUMNI_DOMAIN)
             ? convertAlumniEmailToNormal(email)
             : email
-        let retryAfter
-        try {
-            retryAfter = await retryAfterSeconds(account, method, req.url)
-        } catch {
-            return res.status(503).json({
-                error: true,
-                message: 'Unable to check request limit.',
-            })
-        }
+        const retryAfter = retryAfterSeconds(account, method, req.url)
         if (retryAfter > 0) {
             res.setHeader('Retry-After', String(retryAfter))
             return res.status(429).json({

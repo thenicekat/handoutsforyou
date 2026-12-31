@@ -111,18 +111,9 @@ pnpm dlx supabase db reset
 Populate the following env variables from supabase studio.
 
 ```
-SUPABASE_SERVICE_KEY=""
-SHARED_READ_LIMIT=0
+SUPABASE_API_KEY=""
 SUPABASE_URL=""
 ```
-
-#### Protecting an existing deployment
-
-Reads are limited per account on each running instance by default. The following steps enable [shared limits](utils/readLimit.ts) across Vercel instances and restrict table access to the server.
-
-1. Set `SUPABASE_SERVICE_KEY` to the Supabase secret key on the server. Deploy with `SHARED_READ_LIMIT=0` and verify signed-in reads. The existing `SUPABASE_API_KEY` is used only if the service key is missing.
-2. Check for other clients using the affected tables. [Apply the migration](supabase/migrations/20261231000100_protect_content.sql) to revoke direct client access and add shared counters. If using SQL Editor, reconcile version `20261231000100` with CLI history before the next database push.
-3. Set `SHARED_READ_LIMIT=1`, remove the legacy key and redeploy. If counter checks return 503, reset the flag to 0 and redeploy with the service key.
 
 #### Stop the Supabase Instance
 
@@ -169,7 +160,7 @@ After Supabase starts, a local Supabase Studio URL will be displayed in the term
 
 - Explore and edit your database
 - Run SQL queries
-- Retrieve your Supabase API credentials (URL and server-only service role key) for local development
+- Retrieve your Supabase API credentials (URL and anon key) for local development
 
 ### Course Reviews.
 
