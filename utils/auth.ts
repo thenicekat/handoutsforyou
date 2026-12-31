@@ -2,7 +2,7 @@ import type { AuthorizedUser, BaseResponseData } from '@/types'
 import { NextApiRequest, NextApiResponse } from 'next'
 import { getServerSession, type NextAuthOptions } from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
-import { readLimit, readScopeFor } from './readLimit'
+import { retryAfterSeconds } from './readLimit'
 
 const EMAIL_REGEX =
     /^(?:[fh]\d{8}@(hyderabad|pilani|goa|dubai)\.bits-pilani\.ac\.in|[fh]\d{8}[pghd]@alumni\.bits-pilani\.ac\.in|\d{4}.*@online\.bits-pilani\.ac\.in)$/
@@ -82,23 +82,21 @@ export function withUser(method: 'GET' | 'POST', handler: Handler) {
         const account = email.endsWith(ALUMNI_DOMAIN)
             ? convertAlumniEmailToNormal(email)
             : email
-        const readScope = readScopeFor(method, req.url)
-        if (readScope) {
-            try {
-                const retry = await readLimit(account, readScope)
-                if (retry > 0) {
-                    res.setHeader('Retry-After', String(retry))
-                    return res.status(429).json({
-                        error: true,
-                        message: 'Too many requests. Try again later.',
-                    })
-                }
-            } catch {
-                return res.status(503).json({
-                    error: true,
-                    message: 'Unable to check request limit.',
-                })
-            }
+        let retryAfter
+        try {
+            retryAfter = await retryAfterSeconds(account, method, req.url)
+        } catch {
+            return res.status(503).json({
+                error: true,
+                message: 'Unable to check request limit.',
+            })
+        }
+        if (retryAfter > 0) {
+            res.setHeader('Retry-After', String(retryAfter))
+            return res.status(429).json({
+                error: true,
+                message: 'Too many requests. Try again later.',
+            })
         }
         return handler(req, res, {
             email: account,
@@ -119,8 +117,9 @@ export const authOptions: NextAuthOptions = {
             return (
                 !!user.email &&
                 isCampusEmail(user.email) &&
-                (profile as { email_verified?: boolean })?.email_verified ===
-                    true
+                !!profile &&
+                'email_verified' in profile &&
+                profile.email_verified === true
             )
         },
     },

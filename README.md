@@ -112,17 +112,17 @@ Populate the following env variables from supabase studio.
 
 ```
 SUPABASE_SERVICE_KEY=""
-SHARED_READ_LIMIT=1
+SHARED_READ_LIMIT=0
 SUPABASE_URL=""
 ```
 
 #### Protecting an existing deployment
 
-1. Set `SUPABASE_SERVICE_KEY` to the server-only secret or service role key. Keep it out of browser bundles and `NEXT_PUBLIC_*` variables. Deploy the updated server with `SHARED_READ_LIMIT=0` and verify authenticated reads before applying the migration. The legacy `SUPABASE_API_KEY` fallback is for the transition.
-2. Apply [the content access migration](supabase/migrations/20261231000100_protect_content.sql) to the intended database. It revokes direct access for anonymous and Supabase-authenticated clients on the listed app tables. The app authenticates students through NextAuth. Check any separate Supabase clients before the switch. Never run a database reset on production. If you use the SQL Editor, record version `20261231000100` for reconciliation with the Supabase CLI migration history before the next database push.
-3. Set `SHARED_READ_LIMIT=1`, remove the legacy key from the deployment and redeploy. Verify that signed-in requests work, signed-out API requests return 401 and the anonymous database role cannot read placement records. The shared counter uses an HMAC of the normalized account and scope. A failed counter check returns 503. With the flag off, counters only cover one running instance.
+Reads are limited per account on each running instance by default. The following steps enable [shared limits](utils/readLimit.ts) across Vercel instances and restrict table access to the server.
 
-Read limits use fixed minute and hour windows. Regular reads allow 45 per minute and 300 per hour. Library, placement, internship, cutoff, past paper, confession and individual resource reads share a separate allowance of 15 per minute and 100 per hour. A 429 response includes `Retry-After` in seconds. Adjust these limits in [readLimit.ts](utils/readLimit.ts) based on legitimate usage.
+1. Set `SUPABASE_SERVICE_KEY` to the Supabase secret key on the server. Deploy with `SHARED_READ_LIMIT=0` and verify signed-in reads. The existing `SUPABASE_API_KEY` is used only if the service key is missing.
+2. Check for other clients using the affected tables. [Apply the migration](supabase/migrations/20261231000100_protect_content.sql) to revoke direct client access and add shared counters. If using SQL Editor, reconcile version `20261231000100` with CLI history before the next database push.
+3. Set `SHARED_READ_LIMIT=1`, remove the legacy key and redeploy. If counter checks return 503, reset the flag to 0 and redeploy with the service key.
 
 #### Stop the Supabase Instance
 

@@ -1,5 +1,5 @@
 import type { BaseResponseData } from '@/types'
-import { withUser } from '@/utils/auth'
+import { authOptions, withUser } from '@/utils/auth'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -231,15 +231,31 @@ test('shared limiting uses a pseudonymous key and fails closed on RPC failure', 
         process.env.SHARED_READ_LIMIT = '1'
         process.env.NEXTAUTH_SECRET = 'local-test'
         const requests = mockDatabase([0, 17, null])
+        const check = () =>
+            request(handler, 'GET', {}, undefined, '/api/auth/check')
+        assert.equal((await check()).status, 200)
+        assert.equal(requests.length, 0)
         assert.equal((await request(handler, 'GET')).status, 200)
         const body = await requests[0].json()
+        assert.equal(body.per_minute, 45)
+        assert.equal(body.per_hour, 300)
         assert.match(body.actor, /^[0-9a-f]{64}$/)
         assert.doesNotMatch(JSON.stringify(body), /@/)
         assert.equal(
             new URL(requests[0].url).pathname,
             '/rest/v1/rpc/consume_read'
         )
-        const blocked = await request(handler, 'GET')
+        const open = withUser('POST', async () =>
+            assert.fail('blocked request reached handler')
+        )
+        const blocked = await request(
+            open,
+            'POST',
+            {},
+            undefined,
+            '/api/zob/resources/score/?id=1'
+        )
+        assert.equal((await requests[1].json()).per_minute, 15)
         assert.equal(blocked.status, 429)
         assert.equal(blocked.headers.get('Retry-After'), '17')
         assert.equal((await request(handler, 'GET')).status, 503)
@@ -251,12 +267,16 @@ test('shared limiting uses a pseudonymous key and fails closed on RPC failure', 
     }
 })
 
-test('read limits apply only to authenticated content routes', async () => {
-    const { readScopeFor } = await import('@/utils/readLimit')
-    assert.equal(readScopeFor('GET', '/api/auth/check'), null)
-    assert.equal(readScopeFor('POST', '/api/courses/pyqs/add'), null)
-    assert.equal(readScopeFor('GET', '/api/courses/reviews/get'), 'read')
-    assert.equal(readScopeFor('GET', '/api/library/handouts?file=ref'), 'bulk')
-    assert.equal(readScopeFor('POST', '/api/zob/resources/score/?id=1'), 'bulk')
-    assert.equal(readScopeFor('POST', '/api/confessions/get'), 'bulk')
+test('Google sign-in requires a verified BITS address', async () => {
+    const signIn = authOptions.callbacks!.signIn!
+    const allowed = (email: string, verified?: boolean) =>
+        signIn({
+            user: { id: 'test', email },
+            account: null,
+            profile: { email, email_verified: verified },
+        } as Parameters<typeof signIn>[0])
+    assert.equal(await allowed(email, true), true)
+    assert.equal(await allowed(email), false)
+    assert.equal(await allowed(email, false), false)
+    assert.equal(await allowed('user@example.org', true), false)
 })
