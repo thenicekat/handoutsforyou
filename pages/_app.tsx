@@ -1,6 +1,8 @@
 import '../styles/globals.css'
 
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
+import { publicPages } from '@/config/meta'
+import { isSearchCrawler } from '@/utils/antiScraping'
 import type { AppProps } from 'next/app'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
@@ -10,6 +12,11 @@ import { useAntiScraping } from '../hooks/useAntiScraping'
 
 export default function App({ Component, pageProps }: AppProps) {
     const router = useRouter()
+    const path = router.pathname
+    const indexable =
+        publicPages[path] ||
+        path === '/bitsofa/[slug]' ||
+        path === '/minors/[slug]'
 
     useAntiScraping({
         redirectOnBot: true,
@@ -19,7 +26,11 @@ export default function App({ Component, pageProps }: AppProps) {
 
     useEffect(() => {
         if (process.env.NODE_ENV === 'development') return
-        if (typeof window === 'undefined') return
+        if (
+            typeof window === 'undefined' ||
+            isSearchCrawler(navigator.userAgent)
+        )
+            return
 
         const disableDevtool = require('disable-devtool')
         disableDevtool()
@@ -165,8 +176,9 @@ export default function App({ Component, pageProps }: AppProps) {
             <Head>
                 <meta
                     name="viewport"
-                    content="minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no, user-scalable=no, viewport-fit=cover"
+                    content="width=device-width, initial-scale=1, viewport-fit=cover"
                 />
+                {!indexable && <meta name="robots" content="noindex" />}
             </Head>
 
             <GoogleAdSense publisherId={ADSENSE_PUBLISHER_ID} />

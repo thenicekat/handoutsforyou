@@ -21,11 +21,9 @@ const PostCard = ({ post, onBookmarkToggle }: PostCardProps) => {
         Math.ceil(post.content.split(/\s+/).length / 200)
     )
 
-    const [isClientLoaded, setIsClientLoaded] = React.useState(false)
     const [isBookmarked, setIsBookmarked] = React.useState(false)
 
     React.useEffect(() => {
-        setIsClientLoaded(true)
         if (typeof window !== 'undefined') {
             const saved: string[] = JSON.parse(
                 localStorage.getItem('bitsofaBookmarks') || '[]'
@@ -62,16 +60,13 @@ const PostCard = ({ post, onBookmarkToggle }: PostCardProps) => {
         post.content.slice(0, MAX_LENGTH) +
         (post.content.length > MAX_LENGTH ? '...' : '')
 
-    return !isClientLoaded ? (
-        <div className="bg-gray-800 p-6 rounded-lg border text-center border-gray-700">
-            Loading post...
-        </div>
-    ) : (
+    return (
         <article className="bg-gray-800 p-6 rounded-lg border border-gray-700 transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl">
             <div className="mb-4">
                 <div className="flex items-center justify-between gap-2">
                     <Link
                         href={`/bitsofa/${post.slug}`}
+                        prefetch={false}
                         className="flex-1 min-w-0"
                     >
                         <h2 className="text-3xl font-bold hover:underline break-words">
@@ -135,7 +130,7 @@ const PostCard = ({ post, onBookmarkToggle }: PostCardProps) => {
             </div>
 
             <div className="text-gray-300 whitespace-pre-wrap leading-relaxed mt-2">
-                <Link href={`/bitsofa/${post.slug}`}>
+                <Link href={`/bitsofa/${post.slug}`} prefetch={false}>
                     <p>{contentDisplay}</p>
                 </Link>
             </div>

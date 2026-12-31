@@ -30,7 +30,11 @@ export async function convertGDriveDataToPost(
     return {
         slug: postSlug,
         title: frontmatter.title || '',
-        authors: frontmatter.authors || [],
+        authors: Array.isArray(frontmatter.authors)
+            ? frontmatter.authors
+            : frontmatter.author
+              ? [frontmatter.author]
+              : [],
         date: frontmatter.date || '',
         content: String(postContent),
         tags: frontmatter.tags || [],

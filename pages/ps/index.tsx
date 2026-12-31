@@ -1,6 +1,7 @@
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import { getMetaConfig } from '@/config/meta'
+import Link from 'next/link'
 
 export default function PS() {
     const psResources = {
@@ -31,7 +32,8 @@ export default function PS() {
         chronicles: {
             title: 'PS Chronicles',
             link: '/ps/chronicles',
-            description: 'Explore the journey of PS through time',
+            description:
+                'Read accounts of projects and day-to-day work at PS1 and PS2 stations.',
         },
     }
 
@@ -42,7 +44,7 @@ export default function PS() {
             <div className="grid place-items-center">
                 <div className="w-[70vw] place-items-center flex flex-col justify-between">
                     <h1 className="text-4xl pt-[50px] pb-[20px] px-[35px] text-primary">
-                        Practice School.
+                        BITS Pilani Practice School
                     </h1>
                     <Menu />
                 </div>
@@ -56,15 +58,12 @@ export default function PS() {
                             </h2>
                             <p>{psResources.chronicles.description}</p>
                             <div className="card-actions justify-end">
-                                <button
+                                <Link
                                     className="btn btn-primary"
-                                    onClick={() => {
-                                        window.location.href =
-                                            psResources.chronicles.link
-                                    }}
+                                    href={psResources.chronicles.link}
                                 >
-                                    Explore Chronicles
-                                </button>
+                                    {psResources.chronicles.title}
+                                </Link>
                             </div>
                         </div>
                     </div>
@@ -85,15 +84,12 @@ export default function PS() {
                                     </h3>
                                     <p>{resource.description}</p>
                                     <div className="card-actions justify-end">
-                                        <button
+                                        <Link
                                             className="btn btn-primary"
-                                            onClick={() => {
-                                                window.location.href =
-                                                    resource.link
-                                            }}
+                                            href={resource.link}
                                         >
-                                            View
-                                        </button>
+                                            {resource.title}
+                                        </Link>
                                     </div>
                                 </div>
                             </div>
@@ -116,15 +112,12 @@ export default function PS() {
                                     </h3>
                                     <p>{resource.description}</p>
                                     <div className="card-actions justify-end">
-                                        <button
+                                        <Link
                                             className="btn btn-primary"
-                                            onClick={() => {
-                                                window.location.href =
-                                                    resource.link
-                                            }}
+                                            href={resource.link}
                                         >
-                                            View
-                                        </button>
+                                            {resource.title}
+                                        </Link>
                                     </div>
                                 </div>
                             </div>

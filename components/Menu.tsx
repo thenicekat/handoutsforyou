@@ -26,7 +26,7 @@ const Menu = ({ doNotShowMenu }: MenuProps) => {
         'BITS of Advice': '/bitsofa',
         'Professor Chambers': '/chambers',
         Confessions: '/confessions',
-        'Zob Resources': '/zob/resources',
+        'Placement & SI Chronicles': '/zob/resources',
         'SI Companies': '/zob/sicompanies',
         'Placement CTCs': '/zob/ctcs',
         'Practice School': '/ps',
@@ -46,9 +46,9 @@ const Menu = ({ doNotShowMenu }: MenuProps) => {
                 <div className="flex items-center justify-between h-16 px-4 md:px-6">
                     <div className="flex items-center">
                         <Link href="/" className="flex items-center">
-                            <h1 className="text-lg font-semibold text-black dark:text-white">
+                            <span className="text-lg font-semibold text-black dark:text-white">
                                 h4u.
-                            </h1>
+                            </span>
                         </Link>
                     </div>
 

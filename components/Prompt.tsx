@@ -30,7 +30,6 @@ export default function StarPrompt({ setStarCount }: Props) {
                 'starPromptStore',
                 JSON.stringify({ lastPrompt: Date.now() })
             )
-            setStarPromptOpen(true)
         } else {
             const { lastPrompt } = JSON.parse(localStarPromptStore)
             if (Date.now() - lastPrompt >= 24 * 60 * 60 * 1000) {

@@ -1,22 +1,19 @@
-import { config, proxy } from '@/proxy'
-import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
-import { NextRequest } from 'next/server'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { routes } from '../vercel.json'
 
+const robots = readFileSync('public/robots.txt', 'utf8')
+const rule = routes[0]
+const pathPattern = new RegExp('^' + rule.src + '$')
+const agentPattern = new RegExp(rule.has[0].value)
 function request(path: string, agent: string) {
-    const url = new URL(path, 'https://h4u.app').href
-    const headers = { 'user-agent': agent }
-    if (unstable_doesMiddlewareMatch({ config, url, headers })) {
-        return proxy(new NextRequest(url, { headers }))
-    }
+    if (pathPattern.test(path) && agentPattern.test(agent)) return rule
 }
 
-test('AI crawlers can read the site-wide opt-out before fetching content', async () => {
-    const response = request('/robots.txt', 'GPTBot/1.4')
-    assert.equal(response?.status, 200)
-    assert.match(response.headers.get('content-type') ?? '', /^text\/plain/)
-    const text = await response.text()
+test('AI crawlers can read the site-wide opt-out and sitemap location', () => {
+    assert.equal(request('/robots.txt', 'GPTBot/1.4'), undefined)
+    const text = robots
     for (const agent of [
         'GPTBot',
         'Google-Extended',
@@ -26,8 +23,24 @@ test('AI crawlers can read the site-wide opt-out before fetching content', async
     ]) {
         assert.ok(text.includes(`User-agent: ${agent}\n`))
     }
-    assert.match(text, /Disallow: \/\n$/)
+    assert.match(
+        text,
+        /Disallow: \/\n\nSitemap: https:\/\/h4u\.app\/sitemap\.xml\n$/
+    )
     assert.doesNotMatch(text, /User-agent: (?:\*|Googlebot|bingbot)\n/i)
+})
+
+test('Vercel matches the HTTP crawlers listed in robots.txt regardless of case', () => {
+    assert.equal(rule.has.length, 1)
+    assert.equal(rule.has[0].type, 'header')
+    assert.equal(rule.has[0].key, 'user-agent')
+    for (const [, agent] of Array.from(
+        robots.matchAll(/^User-agent: (.+)$/gm)
+    )) {
+        if (agent.endsWith('-Extended')) continue
+        assert.equal(request('/', agent.toLowerCase())?.status, 403, agent)
+        assert.equal(request('/', agent.toUpperCase())?.status, 403, agent)
+    }
 })
 
 test('rejects identified training, AI search and chat clients before serving content', () => {
@@ -50,7 +63,7 @@ test('rejects identified training, AI search and chat clients before serving con
         ]) {
             const response = request(path, agent)
             assert.equal(response?.status, 403, `${agent} on ${path}`)
-            assert.equal(response.headers.get('cache-control'), 'no-store')
+            assert.equal(response.headers['Cache-Control'], 'no-store')
         }
     }
 })

@@ -63,7 +63,7 @@ export default function Home() {
                         path: '/courses/prereqs',
                     },
                     {
-                        name: 'Previous Year Questions',
+                        name: 'Previous Year Questions (PYQs)',
                         path: '/courses/pyqs',
                     },
                     {
@@ -78,11 +78,11 @@ export default function Home() {
                     'Crowd sourced reviews, resources and grading information for courses.',
                 items: [
                     {
-                        name: 'Reviews',
+                        name: 'Course and Professor Reviews',
                         path: '/courses/reviews',
                     },
                     {
-                        name: 'Resources',
+                        name: 'Course Notes and Resources',
                         path: '/courses/resources',
                     },
                     {
@@ -92,15 +92,15 @@ export default function Home() {
                 ],
             },
             {
-                title: 'Zob.',
+                title: 'Placements & Internships.',
                 description: 'Placement and summer internship information.',
                 items: [
                     {
-                        name: 'Placement CTCs',
+                        name: 'Placement CTCs by company',
                         path: '/zob/ctcs',
                     },
                     {
-                        name: 'Resources/Chronicles',
+                        name: 'Placement and SI Chronicles',
                         path: '/zob/resources',
                     },
                     {
@@ -170,11 +170,14 @@ export default function Home() {
             <div className="container mx-auto px-4 py-12">
                 {/* Hero Section with Stats */}
                 <div className="text-center mb-16">
-                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                        Your Comprehensive Resource Hub.
-                    </h2>
+                    <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                        HandoutsForYou · BITS Pilani student resources
+                    </h1>
                     <p className="text-lg text-gray-300 mb-8 max-w-3xl mx-auto">
-                        Everything you need for your journey @ BITS.
+                        Find BITS Hyderabad handouts, previous year questions
+                        and course reviews. Compare Practice School cutoffs,
+                        summer internships and placement packages shared by
+                        students.
                     </p>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
                         <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
@@ -236,9 +239,9 @@ export default function Home() {
                         >
                             {/* Category Header */}
                             <div className="bg-gradient-to-r from-gray-900 to-gray-800 p-6 text-white">
-                                <h3 className="text-xl font-bold mb-2">
+                                <h2 className="text-xl font-bold mb-2">
                                     {category.title}
-                                </h3>
+                                </h2>
                                 <p className="text-gray-300 text-sm leading-relaxed">
                                     {category.description}
                                 </p>

@@ -1,326 +1,125 @@
 import { MetaConfig } from '@/types'
 
+export const siteUrl = 'https://h4u.app'
+export const siteName = 'handoutsforyou'
+
 export const defaultMetaConfig: MetaConfig = {
-    title: 'h4u. | handoutsforyou.',
+    title: 'HandoutsForYou (h4u) | BITS Pilani Student Resources',
     description:
-        'One stop destination for all your queries regarding courses, professors, placements, resources, PS, SI and more, at BITS Pilani.',
-    keywords: [
-        'BITS Pilani',
-        'Handouts',
-        'BPHC',
-        'h4u',
-        'handoutsforyou',
-        'handouts for you',
-        'handouts for you BITS Pilani',
-        'handouts for you BITS Hyderabad',
-        'handouts for you BITS',
-        'handouts for you BPHC',
-        'h4u app',
-        'h4u app BITS Pilani',
-        'h4u app BITS Hyderabad',
-        'h4u app BITS',
-        'h4u app BPHC',
-        'h4u app BITS Pilani Hyderabad',
-        'h4u app BITS Pilani Hyderabad Campus',
-        'h4u.app',
-        'h4u.app BITS Pilani',
-        'h4u.app BITS Hyderabad',
-        'h4u.app BITS',
-        'h4u.app BPHC',
-        'h4u.app BITS Pilani Hyderabad',
-        'h4u.app BITS Pilani Hyderabad Campus',
-        'Hyderabad Campus',
-        'BITS Hyderabad',
-        'BITS',
-        'Pilani',
-        'Handouts for you',
-        'academics',
-        'resources',
-        'BITS Pilani Hyderabad',
-        'BITS Pilani handouts',
-        'BPHC resources',
-        'BITS Practice School cutoffs',
-        'PS1 PS2 CGPA cutoffs',
-        'Practice School reviews BITS',
-        'Practice School Chronicles',
-        'BITS SI cutoffs',
-        'Summer Internship reviews BITS',
-        'BITS SI Chronicles',
-        'BITS higher studies guidance',
-        'Study abroad BITS Pilani',
-        'BITS placements CTC data',
-        'BITS placement statistics',
-        'BITS course handouts',
-        'Course notes BITS Pilani',
-        'Handwritten notes BITS',
-        'BITS PYQs',
-        'Previous year papers BITS',
-        'BITS course prerequisites',
-        'BITS course grading',
-        'Grade vs marks BITS Pilani',
-        'BITS course reviews',
-        'Professor reviews BITS',
-        'BITS Pilani prof chambers',
-        'BITS professor office locations',
-        'BITS FAQ',
-        'FAQs BITS Hyderabad',
-        'BITS anonymous posts',
-        'BITS Hyderabad academics',
-        'h4u app BITS Pilani',
-        'BITS Pilani student guide',
-        'BITS course planning',
-        'BITS academic roadmap',
-        'BITS professor locator',
-        'BITS course evaluation patterns',
-        'BITS Pilani student tools',
-        'BITS CTC search',
-        'BITS course - wise statistics',
-        'BITS internship reviews',
-        'BITS Pilani mental health',
-        'BITS placements dashboard',
-        'BITS Pilani Hyderabad',
-        'BITS course handouts',
-        'Practice School BITS',
-        'PS1 PS2 cutoffs',
-        'BITS SI reviews',
-        'higher studies BITS Pilani',
-        'MS abroad BITS',
-        'study abroad guide BITS',
-        'BITS placements data',
-        'CTC BITS Pilani',
-        'professor reviews BITS',
-        'handwritten notes BITS',
-        'BITS question papers',
-        'grading patterns BITS',
-        'student resources BITS Hyderabad',
-        'course prerequisites BITS',
-        'course reviews BITS Pilani',
-        'BITS faculty locator',
-        'campus life FAQs BITS',
-        'BITS Pilani',
-        'handouts',
-        'resources',
-        'h4u',
-        'practice school',
-        'ps',
-        'practice',
-        'school',
-        'ps1',
-        'ps2',
-        'expression',
-        'summer internship(s)',
-        'SI',
-        'summer',
-        'internship',
-        'higher education(any amount of letters used from these words)',
-        'hd',
-        'practice school',
-        'ps',
-        'chronicles',
-        'ps1',
-        'practice',
-        'school',
-        'practice school',
-        'practice',
-        'school',
-        'ps',
-        'ps1',
-        'ps1 cutoff(s)',
-        'cutoff(s)',
-        'practice school',
-        'practice',
-        'school',
-        'ps',
-        'ps2',
-        'ps2 cutoff(s)',
-        'cutoff(s)',
-        'practice school',
-        'practice',
-        'school',
-        'ps',
-        'ps1',
-        'ps1 review(s)',
-        'review(s)',
-        'practice school',
-        'practice',
-        'school',
-        'ps',
-        'ps2',
-        'ps2 review(s)',
-        'review(s)',
-        'placement(s)',
-        'ctc(s)',
-        'placement department',
-        'course handout(s)',
-        'course',
-        'handout(s)',
-        'course resources',
-        'course',
-        'reources',
-        'material',
-        'notes',
-        'slides',
-        'course pyq(s)',
-        'course',
-        'pyq(s)',
-        'exam',
-        'exam prep',
-        'paper(s)',
-        'ques paper(s)',
-        'course prerequisite(s)',
-        'course',
-        'prerequisite(s)',
-        'prereq(s)',
-        'course prereq(s)',
-        'course grading',
-        'course',
-        'grading',
-        'grade(s)',
-        'averages',
-        'avs',
-        'course review(s)',
-        'course',
-        'review(s)',
-        'professor chamber(s)',
-        'professor',
-        'prof',
-        'chamber',
-        'chamber no.',
-        'question(s)',
-        'faq(s)',
-    ],
-    openGraph: {
-        title: 'h4u. | handoutsforyou.',
+        'Find BITS Hyderabad course handouts, previous year questions, grading and reviews. Explore BITS Pilani placements, summer internships and Practice School cutoffs.',
+}
+
+export const publicPages: Record<string, MetaConfig> = {
+    '/': defaultMetaConfig,
+    '/ps': {
+        title: 'BITS Pilani Practice School | PS1 and PS2',
         description:
-            'One stop destination for all your queries regarding courses, professors, placements, resources, PS, SI and more, at BITS Pilani.',
-        image: '/icon-512.png',
-        url: 'https://h4u.app',
+            'Plan Practice School preferences with PS1 and PS2 CGPA cutoffs, station reviews, stipends and student chronicles from BITS Pilani.',
+    },
+    '/chambers': {
+        title: 'BITS Hyderabad Professor Chambers',
+        description:
+            'Search the BITS Pilani Hyderabad Campus faculty directory by professor name to find chamber numbers.',
+    },
+    '/bitsofa': {
+        title: 'BITS of Advice | Student Guides for BITS Pilani',
+        description:
+            'Read student-written guides to first-year academics, electives, projects and campus life at BITS Pilani.',
+    },
+    '/minors': {
+        title: 'BITS Pilani Minor Programmes',
+        description:
+            'Compare minor programmes at BITS Pilani, including core courses, elective pools, minimum units and Hyderabad campus availability.',
+    },
+
+    '/zob/ctcs': {
+        title: 'BITS Pilani Placements and Company-wise CTCs',
+        description:
+            'Compare student-reported placement packages by company, campus and year. See base pay, joining and relocation bonuses, variable pay and benefits.',
+    },
+    '/zob/sicompanies': {
+        title: 'BITS Pilani Summer Internships (SI)',
+        description:
+            'Look up summer internship companies, roles, eligibility, CGPA cutoffs and stipends reported by BITS students across recruitment years.',
+    },
+    '/zob/resources': {
+        title: 'BITS Pilani Placement and SI Chronicles',
+        description:
+            'Explore placement and summer internship interview experiences by campus, plus preparation resources shared by BITS students.',
+    },
+    '/ps/cutoffs/ps1': {
+        title: 'BITS Pilani PS1 CGPA Cutoffs',
+        description:
+            'Explore student-reported Practice School I allotments by batch, station, CGPA range and round to plan your PS1 preferences.',
+    },
+    '/ps/cutoffs/ps2': {
+        title: 'BITS Pilani PS2 CGPA Cutoffs and Stipends',
+        description:
+            'Compare Practice School II stations by semester, CGPA, allotment round, stipend and offshoot scores reported by BITS students.',
+    },
+    '/ps/reviews/ps1': {
+        title: 'BITS Pilani PS1 Station Reviews',
+        description:
+            'Search Practice School I station reviews by name and compare what BITS students experienced across PS1 batches.',
+    },
+    '/ps/reviews/ps2': {
+        title: 'BITS Pilani PS2 Station Reviews',
+        description:
+            'Read student reviews of Practice School II stations and compare PS2 project experiences before ranking your preferences.',
+    },
+    '/ps/chronicles': {
+        title: 'BITS Pilani Practice School Chronicles',
+        description:
+            'Browse PS1 and PS2 chronicles from BITS Pilani students to learn about station assignments, projects and day-to-day work.',
+    },
+    '/courses/handouts': {
+        title: 'BITS Hyderabad Course Handouts',
+        description:
+            'Search BITS Pilani Hyderabad Campus handouts by course code or title and compare syllabi, evaluation components and reading lists by semester.',
+    },
+    '/courses/pyqs': {
+        title: 'BITS Hyderabad Previous Year Questions (PYQs)',
+        description:
+            'Find past exam papers by course and semester at BITS Pilani Hyderabad Campus. Use previous midsem and comprehensive exam questions for revision.',
+    },
+    '/courses/prereqs': {
+        title: 'BITS Pilani Course Prerequisites',
+        description:
+            'Search by course name or code to check prerequisites, corequisites and alternative paths before registering for BITS courses.',
+    },
+    '/courses/prereqs/cascade': {
+        title: 'BITS Pilani Prerequisite Cascade',
+        description:
+            'Trace which BITS courses depend on a pending course and see how a missed prerequisite can affect later semesters.',
+    },
+    '/courses/grading': {
+        title: 'BITS Hyderabad Course Grading and Averages',
+        description:
+            'Look up grade boundaries, marks and class averages by course, professor and semester at BITS Pilani Hyderabad Campus.',
+    },
+    '/courses/reviews': {
+        title: 'BITS Hyderabad Course and Professor Reviews',
+        description:
+            'Search student reviews by course or professor to compare workload, teaching and assessments at BITS Pilani Hyderabad Campus.',
+    },
+    '/courses/resources': {
+        title: 'BITS Hyderabad Course Notes and Study Resources',
+        description:
+            'Find student-shared notes, lecture slides and study guides by course at BITS Pilani Hyderabad Campus.',
+    },
+    '/higherstudies/resources': {
+        title: 'Higher Studies after BITS Pilani',
+        description:
+            'Browse resources from BITS students and alumni on applying for master’s programmes and MBAs after graduation.',
     },
 }
 
-const createMeta = (partial: Partial<MetaConfig>): MetaConfig => ({
-    ...defaultMetaConfig,
-    ...partial,
-    keywords: partial.keywords ?? defaultMetaConfig.keywords,
-    openGraph: {
-        ...defaultMetaConfig.openGraph,
-        ...partial.openGraph,
-    },
-})
-
-export const metaConfigs: Record<string, MetaConfig> = {
-    index: defaultMetaConfig,
-    ps: createMeta({
-        title: 'Practice School.',
-        description:
-            'Find information on Practice School at BITS Pilani Hyderabad campus - cutoffs, chronicles, reviews and more.',
-    }),
-    si: createMeta({
-        title: 'Summer Internships.',
-        description:
-            'Find information on Summer Internships at BITS Pilani Hyderabad campus - cutoffs, chronicles, reviews and more.',
-    }),
-    higherstudies: createMeta({
-        title: 'Higher Studies Resources.',
-        description:
-            'Guidance from seniors on how to apply abroad, to kickstart your journey in higher education.',
-    }),
-    'ps/chronicles': createMeta({
-        title: 'PS Chronicles.',
-        description:
-            'Seniors’ experience at Practice school stations, compiled for your guidance.',
-    }),
-    'ps/cutoffs/ps1': createMeta({
-        title: 'PS1 Cutoffs',
-        description:
-            'CGPA cutoffs for Practice School 1, with filters to make it easy to find what you want.',
-    }),
-    'ps/cutoffs/ps2': createMeta({
-        title: 'PS2 Cutoffs',
-        description:
-            'CGPA cutoffs for Practice School 2, with filters to make it easy to find what you want.',
-    }),
-    'ps/reviews/ps1': createMeta({
-        title: 'PS1 Reviews',
-        description:
-            'Crowdsourced reviews of seniors’ experience at Practice School 1 stations.',
-    }),
-    'ps/reviews/ps2': createMeta({
-        title: 'PS2 Reviews',
-        description:
-            'Crowdsourced reviews of seniors’ experience at Practice School 2 stations.',
-    }),
-    'zob/ctcs': createMeta({
-        title: 'Placement CTCs.',
-        description:
-            'Crowdsourced CTCs at placement, searchable by department, CGPA and company for ease of retrieval.',
-    }),
-    'zob/resources': createMeta({
-        title: 'Zob Resources.',
-        description:
-            'One stop place for your placement and summer internship queries, resources, CTCs, and much more',
-    }),
-    'courses/handouts': createMeta({
-        title: 'Course Handouts.',
-        description:
-            'Handouts detailing course structure, evals, etc, searchable by course name, course code and year for ease of retrieval.',
-    }),
-    'courses/resources': createMeta({
-        title: 'Course Resources.',
-        description:
-            'Handwritten notes, slides, handbooks, guides, crowdsourced and filtered by subject to guide your academics.',
-    }),
-    'courses/pyqs': createMeta({
-        title: 'Course PYQs.',
-        description:
-            'Question papers from previous years, scraped from library website and crowdsourced, to help you with exam prep.',
-    }),
-    'courses/prereqs': createMeta({
-        title: 'Course Prerequisites.',
-        description:
-            'Find out what you need to have studied formally beforehand to take any particular course.',
-    }),
-    'courses/prereqs/cascade': createMeta({
-        title: 'Prereq Cascade.',
-        description:
-            'See every course a failed or pending course blocks, level by level, and everything a course needs.',
-    }),
-    'courses/grading': createMeta({
-        title: 'Course Grading.',
-        description:
-            'Grade vs marks breakup with average, searchable by course name, prof name and semester for easy retrieval.',
-    }),
-    'courses/reviews': createMeta({
-        title: 'Course Reviews.',
-        description:
-            'Crowdsourced reviews on particular courses, searchable by course name and prof name to help you make informed choices.',
-    }),
-    chambers: createMeta({
-        title: 'Professor Chambers.',
-        description:
-            'Find out where to find any professor, any department. Searchable by prof name.',
-    }),
-    bitsofa: createMeta({
-        title: 'BITS of Advice.',
-        description:
-            'A collection of advice from seniors on various topics, searchable by title, author and category.',
-    }),
-    confessions: createMeta({
-        title: 'Confessions.',
-        description:
-            'Share your thoughts anonymously. A safe space for the BITS community to express themselves.',
-    }),
-    testimonials: createMeta({
-        title: 'Add Testimonial.',
-        description:
-            'Submit a yearbook testimonial through h4u. Split long messages to fit yearbook limits.',
-    }),
-    minors: createMeta({
-        title: 'Minor Programs.',
-        description:
-            'Explore all minor programs offered at BITS Pilani — course requirements, electives, and descriptions for each minor.',
-    }),
+export function getMetaConfig(key: string): MetaConfig {
+    const path =
+        key === 'si'
+            ? '/zob/sicompanies'
+            : key === 'higherstudies'
+              ? '/higherstudies/resources'
+              : '/' + key
+    return publicPages[path] ?? defaultMetaConfig
 }
-
-export const getMetaConfig = (key: string): MetaConfig =>
-    metaConfigs[key] ?? defaultMetaConfig

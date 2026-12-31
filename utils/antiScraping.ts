@@ -1,3 +1,10 @@
+// This exemption only prevents a client-side redirect. It never authorizes data access.
+export function isSearchCrawler(userAgent: string) {
+    return /\b(?:Googlebot(?:-Image|-Video|-News)?|Google-InspectionTool|GoogleOther|AdsBot-Google(?:-Mobile)?|Mediapartners-Google|bingbot|BingPreview|DuckDuckBot|Applebot|Slurp|Bravebot)\b/i.test(
+        userAgent
+    )
+}
+
 /**
  * Detects if the user is using automated tools or bots
  */
@@ -17,6 +24,8 @@ export const detectBot = (): boolean => {
     ]
 
     const userAgent = navigator.userAgent
+
+    if (isSearchCrawler(userAgent)) return false
 
     // Check user agent
     if (botPatterns.some(pattern => pattern.test(userAgent))) {

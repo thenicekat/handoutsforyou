@@ -162,6 +162,12 @@ After Supabase starts, a local Supabase Studio URL will be displayed in the term
 - Run SQL queries
 - Retrieve your Supabase API credentials (URL and anon key) for local development
 
+### Search checks after deployment
+
+- Check that [robots.txt](https://h4u.app/robots.txt) advertises [the sitemap](https://h4u.app/sitemap.xml) and both return the expected content without a challenge. Cloudflare can prepend its own managed rules.
+- Use Search Console URL Inspection’s live test on the home page, `/zob/ctcs`, `/courses/handouts` and a public article. Check the rendered heading, canonical URL and response status. If the test reports a challenge, inspect Vercel and Cloudflare firewall logs for verified search crawlers. Keep API authentication in place.
+- Submit the sitemap to Search Console. Track indexed pages, impressions and clicks for the resource pages. The sitemap lists public guides, minor programmes and published articles. Forms, account data, the ledger and private records stay out of it.
+
 ### Course Reviews.
 
 - `add_reviews.py` -> There is only one script which pushed directly to the database.
