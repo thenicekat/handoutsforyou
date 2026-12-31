@@ -63,7 +63,7 @@ export default function Home() {
                         path: '/courses/prereqs',
                     },
                     {
-                        name: 'Previous Year Questions (PYQs)',
+                        name: 'Previous Year Questions',
                         path: '/courses/pyqs',
                     },
                     {
@@ -78,11 +78,11 @@ export default function Home() {
                     'Crowd sourced reviews, resources and grading information for courses.',
                 items: [
                     {
-                        name: 'Course and Professor Reviews',
+                        name: 'Reviews',
                         path: '/courses/reviews',
                     },
                     {
-                        name: 'Course Notes and Resources',
+                        name: 'Resources',
                         path: '/courses/resources',
                     },
                     {
@@ -92,15 +92,15 @@ export default function Home() {
                 ],
             },
             {
-                title: 'Placements & Internships.',
+                title: 'Zob.',
                 description: 'Placement and summer internship information.',
                 items: [
                     {
-                        name: 'Placement CTCs by company',
+                        name: 'Placement CTCs',
                         path: '/zob/ctcs',
                     },
                     {
-                        name: 'Placement and SI Chronicles',
+                        name: 'Resources/Chronicles',
                         path: '/zob/resources',
                     },
                     {
@@ -171,13 +171,10 @@ export default function Home() {
                 {/* Hero Section with Stats */}
                 <div className="text-center mb-16">
                     <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">
-                        HandoutsForYou · BITS Pilani student resources
+                        Your Comprehensive Resource Hub.
                     </h1>
                     <p className="text-lg text-gray-300 mb-8 max-w-3xl mx-auto">
-                        Find BITS Hyderabad handouts, previous year questions
-                        and course reviews. Compare Practice School cutoffs,
-                        summer internships and placement packages shared by
-                        students.
+                        Everything you need for your journey @ BITS.
                     </p>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
                         <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">

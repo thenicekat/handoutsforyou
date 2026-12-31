@@ -32,8 +32,7 @@ export default function PS() {
         chronicles: {
             title: 'PS Chronicles',
             link: '/ps/chronicles',
-            description:
-                'Read accounts of projects and day-to-day work at PS1 and PS2 stations.',
+            description: 'Explore the journey of PS through time',
         },
     }
 
@@ -44,7 +43,7 @@ export default function PS() {
             <div className="grid place-items-center">
                 <div className="w-[70vw] place-items-center flex flex-col justify-between">
                     <h1 className="text-4xl pt-[50px] pb-[20px] px-[35px] text-primary">
-                        BITS Pilani Practice School
+                        Practice School.
                     </h1>
                     <Menu />
                 </div>
@@ -62,7 +61,7 @@ export default function PS() {
                                     className="btn btn-primary"
                                     href={psResources.chronicles.link}
                                 >
-                                    {psResources.chronicles.title}
+                                    Explore Chronicles
                                 </Link>
                             </div>
                         </div>
@@ -87,8 +86,9 @@ export default function PS() {
                                         <Link
                                             className="btn btn-primary"
                                             href={resource.link}
+                                            aria-label={`View ${resource.title}`}
                                         >
-                                            {resource.title}
+                                            View
                                         </Link>
                                     </div>
                                 </div>
@@ -115,8 +115,9 @@ export default function PS() {
                                         <Link
                                             className="btn btn-primary"
                                             href={resource.link}
+                                            aria-label={`View ${resource.title}`}
                                         >
-                                            {resource.title}
+                                            View
                                         </Link>
                                     </div>
                                 </div>

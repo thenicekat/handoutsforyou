@@ -949,9 +949,9 @@ export default function Minors({
     }, [searchQuery, minors])
 
     const selectedMinor =
-        filteredMinors.length > 0
-            ? (filteredMinors.find(m => m === current) ?? filteredMinors[0])
-            : null
+        current && filteredMinors.includes(current)
+            ? current
+            : filteredMinors[0]
 
     const reqs = selectedMinor
         ? parseRequirements(selectedMinor.requirements_text)
@@ -974,18 +974,10 @@ export default function Minors({
                 {/* Page Title */}
                 <div className="text-center mb-8">
                     <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 tracking-tight">
-                        {current
-                            ? `BITS Pilani ${selectedMinor?.name ?? current.name}`
-                            : 'BITS Pilani Minor Programmes'}
+                        Minors.
                     </h1>
                     <p className="text-white text-sm">
-                        {current ? (
-                            <Link href="/minors" className="underline">
-                                Explore all minor programmes
-                            </Link>
-                        ) : (
-                            'Compare core courses, electives and prerequisites across programmes.'
-                        )}
+                        Explore all minor programs offered at BITS Pilani
                     </p>
                 </div>
 
@@ -1051,8 +1043,21 @@ export default function Minors({
                                     return (
                                         <Link
                                             key={minor.name}
-                                            href={`/minors/${minorSlug(minor.name)}#minor-content`}
+                                            href={`/minors/${minorSlug(minor.name)}`}
                                             prefetch={false}
+                                            scroll={false}
+                                            onNavigate={() => {
+                                                if (window.innerWidth < 1024) {
+                                                    document
+                                                        .getElementById(
+                                                            'minor-content'
+                                                        )
+                                                        ?.scrollIntoView({
+                                                            behavior: 'smooth',
+                                                            block: 'start',
+                                                        })
+                                                }
+                                            }}
                                             aria-current={
                                                 current === minor
                                                     ? 'page'

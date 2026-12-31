@@ -26,7 +26,7 @@ const Menu = ({ doNotShowMenu }: MenuProps) => {
         'BITS of Advice': '/bitsofa',
         'Professor Chambers': '/chambers',
         Confessions: '/confessions',
-        'Placement & SI Chronicles': '/zob/resources',
+        'Zob Resources': '/zob/resources',
         'SI Companies': '/zob/sicompanies',
         'Placement CTCs': '/zob/ctcs',
         'Practice School': '/ps',

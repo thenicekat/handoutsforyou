@@ -168,7 +168,7 @@ export default function App({ Component, pageProps }: AppProps) {
             <Head>
                 <meta
                     name="viewport"
-                    content="width=device-width, initial-scale=1, viewport-fit=cover"
+                    content="minimum-scale=1, initial-scale=1, width=device-width, shrink-to-fit=no, user-scalable=no, viewport-fit=cover"
                 />
                 {!indexable && <meta name="robots" content="noindex" />}
             </Head>

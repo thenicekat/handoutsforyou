@@ -17,7 +17,7 @@ export default function Chambers() {
             <div className="grid place-items-center">
                 <div className="w-[70vw] place-items-center flex flex-col justify-between">
                     <h1 className="text-4xl pt-[50px] pb-[20px] px-[35px] text-primary">
-                        BITS Hyderabad Professor Chambers
+                        Professor Chambers.
                     </h1>
 
                     <Menu />

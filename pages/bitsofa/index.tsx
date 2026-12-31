@@ -105,7 +105,7 @@ const ForumPage = ({ posts }: ForumPageProps) => {
             <Menu />
             <div className="text-white min-h-screen pt-8">
                 <div className="text-center p-4">
-                    <h1 className="text-4xl font-bold">BITS of Advice</h1>
+                    <h1 className="text-4xl font-bold">BITS of Advice.</h1>
                     <h4 className="text-md font-semibold text-white mt-2">
                         Find the best advice from your seniors.
                     </h4>
