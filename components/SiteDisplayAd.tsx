@@ -1,8 +1,8 @@
+import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
 import { useRouter } from 'next/router'
 import { useEffect } from 'react'
 
 const DISPLAY_SLOT = '6217320688'
-const PUBLISHER_ID = 'pub-8538529975248100'
 
 /**
  * Manual responsive unit. We avoid `ResponsiveAdUnit` from `nextjs-google-adsense`:
@@ -38,7 +38,7 @@ export default function SiteDisplayAd() {
                     maxWidth: 'min(100%, 728px)',
                     width: '100%',
                 }}
-                data-ad-client={PUBLISHER_ID}
+                data-ad-client={ADSENSE_PUBLISHER_ID}
                 data-ad-slot={DISPLAY_SLOT}
                 data-ad-format="auto"
                 data-full-width-responsive="true"
