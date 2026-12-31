@@ -2,7 +2,7 @@ import type { AuthorizedUser, BaseResponseData } from '@/types'
 import { NextApiRequest, NextApiResponse } from 'next'
 import { getServerSession, type NextAuthOptions } from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
-import { ReadScope, readLimit } from './readLimit'
+import { readLimit, readScopeFor } from './readLimit'
 
 const EMAIL_REGEX =
     /^(?:[fh]\d{8}@(hyderabad|pilani|goa|dubai)\.bits-pilani\.ac\.in|[fh]\d{8}[pghd]@alumni\.bits-pilani\.ac\.in|\d{4}.*@online\.bits-pilani\.ac\.in)$/
@@ -41,11 +41,7 @@ type Handler = (
     user: AuthorizedUser
 ) => Promise<void>
 
-export function withUser(
-    method: 'GET' | 'POST',
-    handler: Handler,
-    readScope: ReadScope | null = method === 'GET' ? 'read' : null
-) {
+export function withUser(method: 'GET' | 'POST', handler: Handler) {
     return async (
         req: NextApiRequest,
         res: NextApiResponse<BaseResponseData>
@@ -86,6 +82,7 @@ export function withUser(
         const account = email.endsWith(ALUMNI_DOMAIN)
             ? convertAlumniEmailToNormal(email)
             : email
+        const readScope = readScopeFor(method, req.url)
         if (readScope) {
             try {
                 const retry = await readLimit(account, readScope)

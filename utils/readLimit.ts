@@ -5,7 +5,28 @@ const limits = {
     bulk: [15, 100],
 } as const
 
-export type ReadScope = keyof typeof limits
+type ReadScope = keyof typeof limits
+
+// Only runs inside an authenticated API request. Some POST handlers
+// also return content when a student opens a resource or reads confessions.
+const bulkPaths = new Set([
+    '/api/zob/ctcs/get',
+    '/api/zob/companies/get',
+    '/api/ps/cutoffs/ps1',
+    '/api/ps/cutoffs/ps2',
+    '/api/courses/pyqs/get/pyqs',
+    '/api/confessions/get',
+    '/api/courses/resources/score',
+    '/api/higherstudies/resources/score',
+    '/api/zob/resources/score',
+])
+
+export function readScopeFor(method: string, url = ''): ReadScope | null {
+    const path = url.split('?')[0].replace(/\/+$/, '')
+    if (path === '/api/auth/check') return null
+    if (bulkPaths.has(path) || path.startsWith('/api/library/')) return 'bulk'
+    return method === 'GET' ? 'read' : null
+}
 
 // Local development and single-instance deployments. Keep the map bounded.
 const counters = new Map<

@@ -18,7 +18,8 @@ async function request(
     handler: ReturnType<typeof withUser>,
     method: string,
     query: NextApiRequest['query'] = {},
-    body?: unknown
+    body?: unknown,
+    url?: string
 ) {
     const headers = new Map<string, string>()
     const replies: BaseResponseData[] = []
@@ -36,7 +37,7 @@ async function request(
         },
     }
     await handler(
-        { method, query, body } as NextApiRequest,
+        { method, query, body, url } as NextApiRequest,
         res as unknown as NextApiResponse<BaseResponseData>
     )
     assert.equal(replies.length, 1)
@@ -193,13 +194,11 @@ test('cutoff edit checks ownership in the update', async () => {
 })
 
 test('campus and alumni aliases share a read limit with Retry-After', async () => {
-    const handler = withUser(
-        'GET',
-        async (_req, res) => {
-            res.status(200).json({ error: false, message: 'ok' })
-        },
-        'bulk'
-    )
+    const handler = withUser('GET', async (_req, res) => {
+        res.status(200).json({ error: false, message: 'ok' })
+    })
+    const read = () =>
+        request(handler, 'GET', {}, undefined, '/api/zob/ctcs/get?year=2026')
     const start = Date.now()
     const originalNow = Date.now
     try {
@@ -207,16 +206,15 @@ test('campus and alumni aliases share a read limit with Retry-After', async () =
         auth.getServerSession = async () => ({
             user: { email: 'f20219999@hyderabad.bits-pilani.ac.in' },
         })
-        for (let i = 0; i < 15; i++)
-            assert.equal((await request(handler, 'GET')).status, 200)
+        for (let i = 0; i < 15; i++) assert.equal((await read()).status, 200)
         auth.getServerSession = async () => ({
             user: { email: 'f20219999h@alumni.bits-pilani.ac.in' },
         })
-        const denied = await request(handler, 'GET')
+        const denied = await read()
         assert.equal(denied.status, 429)
         assert.ok(Number(denied.headers.get('Retry-After')) > 0)
         Date.now = () => start + 60000
-        assert.equal((await request(handler, 'GET')).status, 200)
+        assert.equal((await read()).status, 200)
     } finally {
         Date.now = originalNow
         auth.getServerSession = signedIn
@@ -251,4 +249,14 @@ test('shared limiting uses a pseudonymous key and fails closed on RPC failure', 
         if (secret === undefined) delete process.env.NEXTAUTH_SECRET
         else process.env.NEXTAUTH_SECRET = secret
     }
+})
+
+test('read limits apply only to authenticated content routes', async () => {
+    const { readScopeFor } = await import('@/utils/readLimit')
+    assert.equal(readScopeFor('GET', '/api/auth/check'), null)
+    assert.equal(readScopeFor('POST', '/api/courses/pyqs/add'), null)
+    assert.equal(readScopeFor('GET', '/api/courses/reviews/get'), 'read')
+    assert.equal(readScopeFor('GET', '/api/library/handouts?file=ref'), 'bulk')
+    assert.equal(readScopeFor('POST', '/api/zob/resources/score/?id=1'), 'bulk')
+    assert.equal(readScopeFor('POST', '/api/confessions/get'), 'bulk')
 })

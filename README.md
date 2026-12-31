@@ -122,7 +122,7 @@ SUPABASE_URL=""
 2. Apply [the content access migration](supabase/migrations/20261231000100_protect_content.sql) to the intended database. It revokes direct access for anonymous and Supabase-authenticated clients on the listed app tables. The app authenticates students through NextAuth. Check any separate Supabase clients before the switch. Never run a database reset on production. If you use the SQL Editor, record version `20261231000100` for reconciliation with the Supabase CLI migration history before the next database push.
 3. Set `SHARED_READ_LIMIT=1`, remove the legacy key from the deployment and redeploy. Verify that signed-in requests work, signed-out API requests return 401 and the anonymous database role cannot read placement records. The shared counter uses an HMAC of the normalized account and scope. A failed counter check returns 503. With the flag off, counters only cover one running instance.
 
-Read limits use fixed minute and hour windows. Regular reads allow 45 per minute and 300 per hour. Internship, cutoff, past paper and confession reads share a separate allowance of 15 per minute and 100 per hour. A 429 response includes `Retry-After` in seconds. Adjust these limits in [readLimit.ts](utils/readLimit.ts) based on legitimate usage.
+Read limits use fixed minute and hour windows. Regular reads allow 45 per minute and 300 per hour. Library, placement, internship, cutoff, past paper, confession and individual resource reads share a separate allowance of 15 per minute and 100 per hour. A 429 response includes `Retry-After` in seconds. Adjust these limits in [readLimit.ts](utils/readLimit.ts) based on legitimate usage.
 
 #### Stop the Supabase Instance
 
