@@ -3,3 +3,4 @@ public
 pnpm-lock.yaml
 
 .claude
+config/prereqs.json

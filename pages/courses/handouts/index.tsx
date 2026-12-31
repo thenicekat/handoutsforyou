@@ -4,12 +4,9 @@ import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import HandoutForm from '@/forms/HandoutForm'
 import { HandoutFormData } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
-import { googleDriveService } from '@/utils/googleDrive'
-import { GetStaticProps } from 'next'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'react-toastify'
 
 const HandoutsPerYear = dynamic(() => import('@/components/HandoutsPerYear'), {
@@ -20,49 +17,10 @@ const HandoutsPerYear = dynamic(() => import('@/components/HandoutsPerYear'), {
     ),
 })
 
-export const getStaticProps: GetStaticProps = async () => {
-    try {
-        const handoutsFolderId = process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID
-        if (!handoutsFolderId) {
-            throw new Error(
-                'GOOGLE_DRIVE_HANDOUTS_FOLDER_ID environment variable is not set'
-            )
-        }
-
-        let ogHandoutsMap =
-            await googleDriveService.getHandouts(handoutsFolderId)
-        let sortedKeys = Object.keys(ogHandoutsMap).sort((a, b) =>
-            a.localeCompare(b)
-        )
-        let sortedHandoutsMap: { [key: string]: any[] } = {}
-        for (const key of sortedKeys) {
-            sortedHandoutsMap[key] = ogHandoutsMap[key]
-        }
-
-        return {
-            props: {
-                handoutsMap: sortedHandoutsMap,
-            },
-            revalidate: 24 * 60 * 60, // Regenerate list of handouts every 24 hours.
-        }
-    } catch (error) {
-        console.error('Error fetching handouts:', error)
-        return {
-            props: {
-                handoutsMap: {},
-                error: 'Failed to fetch handouts from Google Drive',
-            },
-            revalidate: 300, // Try again in 5 minutes on error.
-        }
-    }
-}
-
 export default function Handouts({
     handoutsMap,
-    error,
 }: {
     handoutsMap: { [key: string]: any[] }
-    error?: string
 }) {
     const router = useRouter()
     const [search, setSearch] = useState('')
@@ -74,10 +32,6 @@ export default function Handouts({
     const filterHandouts = () => {
         setActualSearch(search)
     }
-
-    useEffect(() => {
-        axiosInstance.get('/api/auth/check').catch(() => {})
-    }, [])
 
     const handleUpload = async (data: HandoutFormData, reset: () => void) => {
         setUploading(true)
@@ -114,19 +68,6 @@ export default function Handouts({
         } finally {
             setUploading(false)
         }
-    }
-
-    if (error) {
-        return (
-            <div className="grid place-items-center min-h-screen">
-                <div className="text-center">
-                    <h1 className="text-2xl text-red-500 mb-4">
-                        Error Loading Handouts
-                    </h1>
-                    <p className="text-gray-600">{error}</p>
-                </div>
-            </div>
-        )
     }
 
     return (

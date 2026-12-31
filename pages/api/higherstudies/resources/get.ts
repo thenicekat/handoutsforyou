@@ -5,7 +5,7 @@ import { supabase } from '@/utils/supabase'
 export default withUser('GET', async (req, res) => {
     const { data, error } = await supabase
         .from(HIGHER_STUDIES_RESOURCES)
-        .select('id, name, link, created_by, score, category')
+        .select('id, name, created_by, score, category')
         .order('score', { ascending: false })
 
     if (error) {

@@ -7,20 +7,9 @@ import {
     NestedPrereqNode,
     PrereqItem,
 } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
-import { GetStaticProps } from 'next'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-
-export const getStaticProps: GetStaticProps = async () => {
-    const fs = require('fs')
-    let prereqs = fs.readFileSync('./public/prereqs.json').toString()
-    prereqs = JSON.parse(prereqs)
-    return {
-        props: { prereqs },
-    }
-}
+import { useState } from 'react'
 
 const PrerequisiteRenderer = ({
     node,
@@ -86,13 +75,6 @@ export default function Prereqs({
     const [prereq, setPrereq] = useState<ExtendedCoursePreReqGroup | null>(null)
 
     const toggleModal = () => setOpen(!open)
-
-    useEffect(() => {
-        async function checkAuth() {
-            await axiosInstance.get('/api/auth/check')
-        }
-        checkAuth()
-    }, [])
 
     const filteredPrereqs = prereqs.filter(d =>
         d.name.toLowerCase().includes(search.toLowerCase())

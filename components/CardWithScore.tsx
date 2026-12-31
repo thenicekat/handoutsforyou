@@ -19,11 +19,22 @@ export default function CardWithScore({ resource, incrementEP }: Props) {
             if (data.error) {
                 toast(data.message)
             } else {
-                if (shouldOpen) window.open(data.data[0].link, '_blank')
+                if (shouldOpen)
+                    window.open(
+                        data.data[0].link,
+                        '_blank',
+                        'noopener,noreferrer'
+                    )
+                else {
+                    await navigator.clipboard.writeText(data.data[0].link)
+                    toast.info('Link copied!')
+                }
             }
         } catch (error) {
             console.error('Error incrementing score:', error)
-            toast('Failed to increment score')
+            toast(
+                'Unable to open or copy this resource. Please try again later.'
+            )
         }
     }
 
@@ -57,8 +68,6 @@ export default function CardWithScore({ resource, incrementEP }: Props) {
                         className="btn btn-sm btn-primary m-1"
                         onClick={() => {
                             incrementScore(resource.id, false)
-                            navigator.clipboard.writeText(resource.link)
-                            toast.info('Link copied!')
                         }}
                     >
                         <DocumentDuplicateIcon className="w-5 h-5" />

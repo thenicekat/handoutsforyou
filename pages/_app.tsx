@@ -1,5 +1,6 @@
 import '../styles/globals.css'
 
+import ResourcePage, { hasResourceGuide } from '@/components/ResourcePage'
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
 import type { AppProps } from 'next/app'
 import Head from 'next/head'
@@ -171,7 +172,13 @@ export default function App({ Component, pageProps }: AppProps) {
 
             <GoogleAdSense publisherId={ADSENSE_PUBLISHER_ID} />
 
-            <Component {...pageProps} />
+            {hasResourceGuide(router.pathname) ? (
+                <ResourcePage key={router.pathname} path={router.pathname}>
+                    {props => <Component {...pageProps} {...props} />}
+                </ResourcePage>
+            ) : (
+                <Component {...pageProps} />
+            )}
         </>
     )
 }

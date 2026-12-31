@@ -3,34 +3,68 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { placementYears } from '@/config/years_sems'
-import { useYearData } from '@/hooks/useYearData'
 import { PlacementCTC } from '@/types'
+import axiosInstance from '@/utils/axiosCache'
 import { PlusCircleIcon } from '@heroicons/react/24/solid'
 import {
     SortingState,
     createColumnHelper,
     flexRender,
     getCoreRowModel,
-    getSortedRowModel,
     useReactTable,
 } from '@tanstack/react-table'
 import Link from 'next/link'
-import React, { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export default function PlacementCTCs() {
     const [input, setInput] = useState('')
     const [yearRef, setYearRef] = useState(placementYears[0])
-    const {
-        data: placementCTCs,
-        isLoading,
-        loadYear,
-    } = useYearData<PlacementCTC>('/api/zob/ctcs/get', placementYears[0])
-    const filteredPlacementCTCs = React.useMemo(() => {
-        const query = input.toLowerCase()
-        return placementCTCs.filter(row =>
-            row.company.toLowerCase().includes(query)
+    const [sorting, setSorting] = useState<SortingState>([])
+    const [page, setPage] = useState(0)
+    const [result, setResult] = useState<{
+        rows: PlacementCTC[]
+        pages: number
+    }>()
+    const [error, setError] = useState('')
+    const [attempt, setAttempt] = useState(0)
+    useEffect(() => {
+        const controller = new AbortController()
+        const { signal } = controller
+        setResult(undefined)
+        setError('')
+        const timer = setTimeout(
+            () => {
+                axiosInstance
+                    .get('/api/zob/ctcs/get', {
+                        signal,
+                        params: {
+                            year: yearRef,
+                            q: input,
+                            page,
+                            sort: sorting[0]?.id,
+                            desc: sorting[0]?.desc,
+                        },
+                    })
+                    .then(({ data }) => {
+                        if (!signal.aborted) setResult(data.data)
+                    })
+                    .catch(err => {
+                        if (signal.aborted) return
+                        setError(
+                            err.response?.status === 429
+                                ? 'Request limit reached. Please wait and try again.'
+                                : 'Unable to load placements.'
+                        )
+                    })
+            },
+            input ? 400 : 0
         )
-    }, [input, placementCTCs])
+        return () => {
+            clearTimeout(timer)
+            controller.abort()
+        }
+    }, [yearRef, input, sorting, page, attempt])
+    const filteredPlacementCTCs = result?.rows ?? []
     const [modalDescription, setModalDescription] = useState('')
     const [modalCompany, setModalCompany] = useState('')
     const modalRef = useRef<HTMLDialogElement>(null)
@@ -108,16 +142,19 @@ export default function PlacementCTCs() {
         }),
     ]
 
-    const [sorting, setSorting] = React.useState<SortingState>([])
     const table = useReactTable({
         columns: columnDefs,
         data: filteredPlacementCTCs,
         getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        manualSorting: true,
+        enableMultiSort: false,
         state: {
             sorting,
         },
-        onSortingChange: setSorting,
+        onSortingChange: update => {
+            setSorting(update)
+            setPage(0)
+        },
     })
     const headers = table.getFlatHeaders()
     const rows = table.getRowModel().rows
@@ -144,7 +181,11 @@ export default function PlacementCTCs() {
                                 type="text"
                                 placeholder="Search..."
                                 className="input input-secondary w-full max-w-xs m-3"
-                                onChange={e => setInput(e.target.value)}
+                                maxLength={100}
+                                onChange={e => {
+                                    setInput(e.target.value)
+                                    setPage(0)
+                                }}
                             />
 
                             <select
@@ -152,7 +193,7 @@ export default function PlacementCTCs() {
                                 value={yearRef}
                                 onChange={e => {
                                     setYearRef(e.target.value)
-                                    loadYear(e.target.value)
+                                    setPage(0)
                                 }}
                             >
                                 <option disabled>
@@ -190,7 +231,17 @@ export default function PlacementCTCs() {
                 </div>
             </div>
             <div className="max-w-7xl mx-auto">
-                {isLoading ? (
+                {error ? (
+                    <div role="alert" className="p-8 text-center">
+                        {error}{' '}
+                        <button
+                            className="btn btn-sm"
+                            onClick={() => setAttempt(n => n + 1)}
+                        >
+                            Retry
+                        </button>
+                    </div>
+                ) : !result ? (
                     <div className="grid place-items-center py-16">
                         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
                         <p className="text-lg mt-4">Loading data...</p>
@@ -202,12 +253,35 @@ export default function PlacementCTCs() {
                             No CTCs Found
                         </h3>
                         <p className="text-base-content/70 mb-6">
-                            There are no placement CTCs available for the
-                            selected year. Be the first to contribute!
+                            Try another company or placement year.
                         </p>
                     </div>
                 ) : (
                     <>
+                        {result.pages > 1 && (
+                            <nav
+                                aria-label="Placement pages"
+                                className="my-6 flex items-center justify-center gap-4"
+                            >
+                                <button
+                                    className="btn btn-sm"
+                                    disabled={!page}
+                                    onClick={() => setPage(page - 1)}
+                                >
+                                    Previous
+                                </button>
+                                <span>
+                                    Page {page + 1} of {result.pages}
+                                </span>
+                                <button
+                                    className="btn btn-sm"
+                                    disabled={page + 1 >= result.pages}
+                                    onClick={() => setPage(page + 1)}
+                                >
+                                    Next
+                                </button>
+                            </nav>
+                        )}
                         {/* Mobile UI */}
                         <div className="px-2 p-2 grid md:hidden sm:grid-cols-2 grid-cols-1 place-items-center">
                             {filteredPlacementCTCs.map(placementCTC => (

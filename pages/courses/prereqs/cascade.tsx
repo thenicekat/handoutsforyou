@@ -2,27 +2,17 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import { getMetaConfig } from '@/config/meta'
 import { ExtendedCoursePreReqGroup } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
 import { blockedBy, buildGraph, layers, PrereqGraph } from '@/utils/prereqGraph'
 import { XMarkIcon } from '@heroicons/react/24/outline'
-import { GetStaticProps } from 'next'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 const MermaidDiagram = dynamic(() => import('@/components/MermaidDiagram'), {
     ssr: false,
 })
 
 const MAX_GRAPH_NODES = 60
-
-export const getStaticProps: GetStaticProps = async () => {
-    const fs = require('fs')
-    const prereqs = JSON.parse(
-        fs.readFileSync('./public/prereqs.json').toString()
-    )
-    return { props: { prereqs } }
-}
 
 // Levels are longest-path depths (the order you must take courses in), so a
 // direct prereq that another prereq also needs sits further back.
@@ -123,13 +113,6 @@ export default function PrereqCascade({
     const g = useMemo(() => buildGraph(prereqs), [prereqs])
     const [selected, setSelected] = useState<string[]>([])
     const [query, setQuery] = useState('')
-
-    useEffect(() => {
-        async function checkAuth() {
-            await axiosInstance.get('/api/auth/check')
-        }
-        checkAuth()
-    }, [])
 
     const options = useMemo(
         () => Array.from(g.courses.keys()).map(c => `${c} ${g.titles.get(c)}`),
