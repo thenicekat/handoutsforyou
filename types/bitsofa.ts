@@ -8,5 +8,5 @@ export type Post = {
 }
 
 export interface PostPageProps {
-    post: Post | null
+    post: Post
 }

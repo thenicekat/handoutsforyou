@@ -17,8 +17,8 @@ interface MetaProps extends Partial<MetaConfig> {
 export default function Meta({ title, description, path, article }: MetaProps) {
     const { pathname } = useRouter()
     const page = publicPages[pathname] ?? defaultMetaConfig
-    const canonical =
-        path || publicPages[pathname] ? siteUrl + (path ?? pathname) : undefined
+    const canonicalPath = path ?? (publicPages[pathname] ? pathname : undefined)
+    const canonical = canonicalPath && siteUrl + canonicalPath
     const pageTitle =
         (title ?? page.title) + (canonical && pathname !== '/' ? ' | h4u' : '')
     const summary = description ?? page.description

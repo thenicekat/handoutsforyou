@@ -1,4 +1,4 @@
-import { isArticleSlug } from '@/config/links'
+import { articleSlugFromFile, isArticleSlug } from '@/config/links'
 import { Post } from '@/types'
 import { auth, drive, drive_v3 } from 'googleapis/build/src/apis/drive'
 import { Readable } from 'stream'
@@ -258,58 +258,33 @@ export class GoogleDriveService {
         }
     }
 
-    /**
-     * Get all articles
-     */
-    async getArticles(rootFolderId: string): Promise<Post[]> {
-        try {
-            const articles: Post[] = []
-
-            const files = await this.listFiles(rootFolderId)
-
-            for (const file of files) {
-                const slug = file.name?.endsWith('.md')
-                    ? file.name.slice(0, -3)
-                    : ''
-                if (file.id && isArticleSlug(slug)) {
-                    try {
-                        const content = await this.drive.files.get({
-                            fileId: file.id,
-                            alt: 'media',
-                        })
-
-                        if (!content.data) continue
-
-                        const post: Post = await convertGDriveDataToPost(
-                            content.data as string,
-                            slug
-                        )
-
-                        articles.push(post)
-                    } catch (error) {
-                        console.error(`Error processing file ${slug}:`, error)
-                        continue
-                    }
-                }
-            }
-
-            return articles
-        } catch (error) {
-            throw new Error(
-                `Failed to get articles: ${error instanceof Error ? error.message : 'Unknown error'}`
-            )
-        }
+    private async readArticle(fileId: string, slug: string) {
+        const { data }: { data: unknown } = await this.drive.files.get(
+            { fileId, alt: 'media' },
+            { responseType: 'text' }
+        )
+        if (typeof data !== 'string' || !data.trim()) return null
+        return convertGDriveDataToPost(data, slug)
     }
 
-    /**
-     * Get article summaries for listing pages (excludes full content body).
-     */
     async getArticleSummaries(rootFolderId: string): Promise<Post[]> {
-        const articles = await this.getArticles(rootFolderId)
-        return articles.map(post => ({
-            ...post,
-            content: post.content.slice(0, 400),
-        }))
+        const files = await this.listFiles(rootFolderId, 'id, name')
+        const summaries: Post[] = []
+        for (const file of files) {
+            const slug = articleSlugFromFile(file.name)
+            if (!file.id || !slug) continue
+            try {
+                const post = await this.readArticle(file.id, slug)
+                if (post)
+                    summaries.push({
+                        ...post,
+                        content: post.content.slice(0, 400),
+                    })
+            } catch (error) {
+                console.error(`Error processing file ${slug}:`, error)
+            }
+        }
+        return summaries
     }
 
     async getArticle(slug: string): Promise<Post | null> {
@@ -329,28 +304,8 @@ export class GoogleDriveService {
             includeItemsFromAllDrives: true,
         })
 
-        const files = response.data.files || []
-
-        if (files.length === 0) {
-            return null
-        }
-
-        const file = files[0]
-
-        if (!file.id) {
-            return null
-        }
-
-        const content = await this.drive.files.get({
-            fileId: file.id,
-            alt: 'media',
-        })
-
-        if (!content.data) {
-            return null
-        }
-
-        return await convertGDriveDataToPost(content.data as string, slug)
+        const fileId = response.data.files?.[0]?.id
+        return fileId ? this.readArticle(fileId, slug) : null
     }
 
     async uploadArticle(

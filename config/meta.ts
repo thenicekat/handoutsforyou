@@ -114,12 +114,22 @@ export const publicPages: Record<string, MetaConfig> = {
     },
 }
 
+// Older page keys and private pages are not additional sitemap entries.
+const otherPages: Record<string, MetaConfig> = {
+    si: publicPages['/zob/sicompanies'],
+    higherstudies: publicPages['/higherstudies/resources'],
+    confessions: {
+        title: 'Confessions.',
+        description:
+            'Share your thoughts anonymously. A safe space for the BITS community to express themselves.',
+    },
+    testimonials: {
+        title: 'Add Testimonial.',
+        description:
+            'Submit a yearbook testimonial through h4u. Split long messages to fit yearbook limits.',
+    },
+}
+
 export function getMetaConfig(key: string): MetaConfig {
-    const path =
-        key === 'si'
-            ? '/zob/sicompanies'
-            : key === 'higherstudies'
-              ? '/higherstudies/resources'
-              : '/' + key
-    return publicPages[path] ?? defaultMetaConfig
+    return publicPages['/' + key] ?? otherPages[key] ?? defaultMetaConfig
 }

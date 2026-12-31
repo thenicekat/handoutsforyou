@@ -6,7 +6,8 @@ import { Readable } from 'stream'
 
 export default withUser('POST', async (req, res, { email }) => {
     try {
-        const { title, author, content, tags = [] }: BlogPostRequest = req.body
+        const post: BlogPostRequest = req.body ?? {}
+        const { title, author, content, tags = [] } = post
 
         if (
             ![title, author, content].every(
@@ -48,11 +49,10 @@ ${content}
 
         const fileName = `${slug}.md`
 
-        const contentStream = new Readable()
-        contentStream.push(markdownContent)
-        contentStream.push(null)
-
-        await googleDriveService.uploadArticle(fileName, contentStream)
+        await googleDriveService.uploadArticle(
+            fileName,
+            Readable.from([markdownContent])
+        )
 
         return res.status(200).json({
             message: 'Submission uploaded successfully',

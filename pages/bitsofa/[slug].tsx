@@ -1,9 +1,8 @@
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import PostDetail from '@/components/PostDetail'
-import { isArticleSlug } from '@/config/links'
 import { getMetaConfig } from '@/config/meta'
-import { Post } from '@/types'
+import { PostPageProps } from '@/types'
 import { googleDriveService } from '@/utils/googleDrive'
 import ArrowLeftIcon from '@heroicons/react/24/outline/ArrowLeftIcon'
 import type { GetStaticPaths, GetStaticProps } from 'next'
@@ -18,14 +17,13 @@ export const getStaticPaths: GetStaticPaths = async () => {
 
 export const getStaticProps: GetStaticProps = async ({ params }) => {
     const slug = params?.slug
-    if (typeof slug !== 'string' || !isArticleSlug(slug))
-        return { notFound: true }
+    if (typeof slug !== 'string') return { notFound: true }
     const post = await googleDriveService.getArticle(slug)
     if (!post) return { notFound: true, revalidate: 300 }
     return { props: { post }, revalidate: 3600 }
 }
 
-const PostPage = ({ post }: { post: Post }) => {
+const PostPage = ({ post }: PostPageProps) => {
     const excerpt = post.content
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/[#*`_>]/g, '')

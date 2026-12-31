@@ -1,4 +1,4 @@
-import { isArticleSlug, minorSlug } from '@/config/links'
+import { articleSlugFromFile, minorSlug } from '@/config/links'
 import { publicPages, siteUrl } from '@/config/meta'
 import minorData from '@/config/minor_programs.json'
 import { googleDriveService } from '@/utils/googleDrive'
@@ -9,9 +9,8 @@ export function buildSitemap(files: { name?: string | null }[]) {
     for (const { name } of minorData.minors)
         paths.add('/minors/' + minorSlug(name))
     for (const { name } of files) {
-        if (!name?.endsWith('.md')) continue
-        const slug = name.slice(0, -3)
-        if (isArticleSlug(slug)) paths.add('/bitsofa/' + slug)
+        const slug = articleSlugFromFile(name)
+        if (slug) paths.add('/bitsofa/' + slug)
     }
     const urls = Array.from(paths, path => {
         const url = new URL(path, siteUrl).href.replace(/&/g, '&amp;')

@@ -18,19 +18,11 @@ export default function App({ Component, pageProps }: AppProps) {
         path === '/bitsofa/[slug]' ||
         path === '/minors/[slug]'
 
-    useAntiScraping({
-        redirectOnBot: true,
-        redirectUrl: '/error',
-        enableMonitoring: true,
-    })
+    useAntiScraping()
 
     useEffect(() => {
         if (process.env.NODE_ENV === 'development') return
-        if (
-            typeof window === 'undefined' ||
-            isSearchCrawler(navigator.userAgent)
-        )
-            return
+        if (isSearchCrawler(navigator.userAgent)) return
 
         const disableDevtool = require('disable-devtool')
         disableDevtool()

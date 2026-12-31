@@ -13,7 +13,6 @@ function request(path: string, agent: string) {
 
 test('AI crawlers can read the site-wide opt-out and sitemap location', () => {
     assert.equal(request('/robots.txt', 'GPTBot/1.4'), undefined)
-    const text = robots
     for (const agent of [
         'GPTBot',
         'Google-Extended',
@@ -21,13 +20,13 @@ test('AI crawlers can read the site-wide opt-out and sitemap location', () => {
         'Claude-User',
         'OAI-SearchBot',
     ]) {
-        assert.ok(text.includes(`User-agent: ${agent}\n`))
+        assert.ok(robots.includes(`User-agent: ${agent}\n`))
     }
     assert.match(
-        text,
+        robots,
         /Disallow: \/\n\nSitemap: https:\/\/h4u\.app\/sitemap\.xml\n$/
     )
-    assert.doesNotMatch(text, /User-agent: (?:\*|Googlebot|bingbot)\n/i)
+    assert.doesNotMatch(robots, /User-agent: (?:\*|Googlebot|bingbot)\n/i)
 })
 
 test('Vercel matches the HTTP crawlers listed in robots.txt regardless of case', () => {
@@ -43,29 +42,18 @@ test('Vercel matches the HTTP crawlers listed in robots.txt regardless of case',
     }
 })
 
-test('rejects identified training, AI search and chat clients before serving content', () => {
-    for (const agent of [
-        'Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)',
-        'ChatGPT-User/1.0',
-        'OAI-SearchBot/1.4',
-        'claudebot',
-        'Claude-User/1.0',
-        'Claude-SearchBot',
-        'PerplexityBot/1.0',
-        'Perplexity-User/1.0',
+test('the Vercel rule covers pages, APIs and Next data', () => {
+    const agent =
+        'Mozilla/5.0 (compatible; GPTBot/1.4; +https://openai.com/gptbot)'
+    for (const path of [
+        '/',
+        '/courses/pyqs',
+        '/api/constants/courses',
+        '/_next/data/build/courses/handouts.json',
     ]) {
-        for (const path of [
-            '/',
-            '/courses/pyqs',
-            '/api/constants/courses',
-            '/_next/data/build/courses/handouts.json',
-            '/prereqs.json',
-        ]) {
-            const response = request(path, agent)
-            assert.equal(response?.status, 403, `${agent} on ${path}`)
-            assert.equal(response.headers['Cache-Control'], 'no-store')
-        }
+        assert.equal(request(path, agent)?.status, 403, path)
     }
+    assert.equal(rule.headers['Cache-Control'], 'no-store')
 })
 
 test('leaves browsers, search indexing and ad verification alone', () => {

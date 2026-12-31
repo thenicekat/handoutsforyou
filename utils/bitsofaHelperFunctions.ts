@@ -5,9 +5,14 @@ import remarkParseFrontmatter from 'remark-parse-frontmatter'
 
 import { Post } from '@/types'
 
+function strings(value: unknown): string[] {
+    const values = Array.isArray(value) ? value : [value]
+    return values.filter(item => typeof item === 'string')
+}
+
 export async function convertGDriveDataToPost(
     fileContent: string,
-    slug: string | null = null
+    slug: string
 ): Promise<Post> {
     const processedContent = await remark()
         .use(remarkFrontmatter)
@@ -19,24 +24,12 @@ export async function convertGDriveDataToPost(
 
     const postContent = fileContent.replace(/^---\s*\n[\s\S]*?\n---\s*\n/, '')
 
-    const postSlug =
-        slug ||
-        frontmatter.title
-            ?.toLowerCase()
-            .replace(/\s+/g, '-')
-            .replace(/[^\w-]/g, '') ||
-        ''
-
     return {
-        slug: postSlug,
-        title: frontmatter.title || '',
-        authors: Array.isArray(frontmatter.authors)
-            ? frontmatter.authors
-            : frontmatter.author
-              ? [frontmatter.author]
-              : [],
-        date: frontmatter.date || '',
-        content: String(postContent),
-        tags: frontmatter.tags || [],
+        slug,
+        title: typeof frontmatter.title === 'string' ? frontmatter.title : slug,
+        authors: strings(frontmatter.authors ?? frontmatter.author),
+        date: typeof frontmatter.date === 'string' ? frontmatter.date : '',
+        content: postContent,
+        tags: strings(frontmatter.tags),
     }
 }
