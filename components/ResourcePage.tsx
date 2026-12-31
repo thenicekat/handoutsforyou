@@ -18,13 +18,13 @@ function resourceMeta(path: string) {
     return getMetaConfig(path.slice(1))
 }
 
-type Access =
-    | 'pending'
-    | 'guest'
-    | 'forbidden'
-    | 'limited'
-    | 'failed'
-    | Record<string, unknown>
+const messages = {
+    guest: 'Sign in with your BITS email to open this resource.',
+    forbidden: 'Use a BITS student or alumni account to open this resource.',
+    limited: 'Request limit reached. Please wait before trying again.',
+    failed: 'We couldn’t load this resource. Please try again.',
+}
+type Access = 'pending' | keyof typeof messages | Record<string, unknown>
 
 // Render the same guide for all guests. Mount the tool only after the API
 // authorizes access, so its own requests cannot redirect a guest to /error.
@@ -38,9 +38,9 @@ export default function ResourcePage({
     const { title, description } = resourceMeta(path)
     const { guide, related, endpoint = '/api/auth/check' } = resources[path]
     const [access, setAccess] = useState<Access>('pending')
-    const [attempt, setAttempt] = useState(0)
 
     useEffect(() => {
+        if (access !== 'pending') return
         const controller = new AbortController()
         async function checkAccess(): Promise<Access> {
             const response = await fetch(endpoint, {
@@ -59,10 +59,11 @@ export default function ResourcePage({
                 if (!controller.signal.aborted) setAccess(result)
             })
         return () => controller.abort()
-    }, [endpoint, attempt])
+    }, [endpoint, access])
 
     if (typeof access === 'object') return <>{children(access)}</>
 
+    const retry = access === 'failed' || access === 'limited'
     return (
         <>
             <Meta title={title} description={description} />
@@ -79,39 +80,20 @@ export default function ResourcePage({
                 )}
                 <div className="my-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-black/25 p-5">
                     <p role="status" className="max-w-sm">
-                        {access === 'limited'
-                            ? 'Request limit reached. Please wait before trying again.'
-                            : access === 'failed'
-                              ? 'We couldn’t load this resource. Please try again.'
-                              : access === 'forbidden'
-                                ? 'Use a BITS student or alumni account to open this resource.'
-                                : 'Sign in with your BITS email to open this resource.'}
+                        {messages[access === 'pending' ? 'guest' : access]}
                     </p>
-                    {access === 'failed' || access === 'limited' ? (
-                        <button
-                            className="btn btn-accent"
-                            onClick={() => {
-                                setAccess('pending')
-                                setAttempt(n => n + 1)
-                            }}
-                        >
-                            Try again
-                        </button>
-                    ) : (
-                        <button
-                            disabled={access === 'pending'}
-                            className="btn btn-accent"
-                            onClick={() =>
-                                signIn('google', { callbackUrl: path })
-                            }
-                        >
-                            {access === 'pending'
-                                ? 'Checking access…'
-                                : 'Sign in with Google'}
-                        </button>
-                    )}
+                    <button
+                        disabled={access === 'pending'}
+                        className="btn btn-accent"
+                        onClick={() => {
+                            if (retry) setAccess('pending')
+                            else signIn('google', { callbackUrl: path })
+                        }}
+                    >
+                        {retry ? 'Try again' : 'Sign in with Google'}
+                    </button>
                 </div>
-                {guide.map(([heading, text]) => (
+                {Object.entries(guide).map(([heading, text]) => (
                     <section key={heading} className="mb-6">
                         <h2 className="text-xl font-semibold">{heading}</h2>
                         <p className="mt-2 leading-7 text-gray-100">{text}</p>

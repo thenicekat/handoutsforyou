@@ -2,6 +2,7 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
+import { placementColumns } from '@/config/placementColumns'
 import { placementYears } from '@/config/years_sems'
 import { PlacementCTC } from '@/types'
 import axiosInstance from '@/utils/axiosCache'
@@ -16,9 +17,14 @@ import {
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
+const columns = Object.entries(placementColumns)
+function display(value: string | number | null) {
+    return value?.toLocaleString('en-IN') ?? '—'
+}
+
 export default function PlacementCTCs() {
     const [input, setInput] = useState('')
-    const [yearRef, setYearRef] = useState(placementYears[0])
+    const [year, setYear] = useState(placementYears[0])
     const [sorting, setSorting] = useState<SortingState>([])
     const [page, setPage] = useState(0)
     const [result, setResult] = useState<{
@@ -38,7 +44,7 @@ export default function PlacementCTCs() {
                     .get('/api/zob/ctcs/get', {
                         signal,
                         params: {
-                            year: yearRef,
+                            year: year,
                             q: input,
                             page,
                             sort: sorting[0]?.id,
@@ -63,8 +69,8 @@ export default function PlacementCTCs() {
             clearTimeout(timer)
             controller.abort()
         }
-    }, [yearRef, input, sorting, page, attempt])
-    const filteredPlacementCTCs = result?.rows ?? []
+    }, [year, input, sorting, page, attempt])
+    const placements = result?.rows ?? []
     const [modalDescription, setModalDescription] = useState('')
     const [modalCompany, setModalCompany] = useState('')
     const modalRef = useRef<HTMLDialogElement>(null)
@@ -72,53 +78,12 @@ export default function PlacementCTCs() {
     const columnHelper = createColumnHelper<PlacementCTC>()
 
     const columnDefs = [
-        columnHelper.accessor(row => row.company, {
-            id: 'Company',
-            cell: info => info.getValue(),
-            header: 'Company',
-        }),
-        columnHelper.accessor(row => row.campus, {
-            id: 'Campus',
-            cell: info => info.getValue(),
-            header: 'Campus',
-        }),
-        columnHelper.accessor(row => row.base, {
-            id: 'Base',
-            cell: info => info.getValue().toLocaleString('en-IN') || 0,
-            header: 'Base',
-        }),
-        columnHelper.accessor(row => row.joining_bonus, {
-            id: 'Joining Bonus',
-            cell: info => info.getValue().toLocaleString('en-IN'),
-            header: 'Joining Bonus',
-        }),
-        columnHelper.accessor(row => row.relocation_bonus, {
-            id: 'Relocation Bonus',
-            cell: info => info.getValue().toLocaleString('en-IN'),
-            header: 'Relocation Bonus',
-        }),
-        columnHelper.accessor(row => row.variable_bonus, {
-            id: 'Variable Bonus',
-            cell: info => info.getValue().toLocaleString('en-IN'),
-            header: 'Variable Bonus',
-        }),
-        columnHelper.accessor(row => row.monetary_value_of_benefits, {
-            id: 'Other',
-            cell: info => info.getValue().toLocaleString('en-IN'),
-            header: 'Other',
-        }),
-        columnHelper.accessor(
-            row =>
-                row.base +
-                row.joining_bonus +
-                row.relocation_bonus +
-                row.variable_bonus +
-                row.monetary_value_of_benefits,
-            {
-                id: 'Total CTC',
-                cell: info => info.getValue().toLocaleString('en-IN'),
-                header: 'Total CTC',
-            }
+        ...columns.map(([header, value]) =>
+            columnHelper.accessor(value, {
+                id: header,
+                header,
+                cell: info => display(info.getValue()),
+            })
         ),
         columnHelper.display({
             id: 'Info',
@@ -144,7 +109,7 @@ export default function PlacementCTCs() {
 
     const table = useReactTable({
         columns: columnDefs,
-        data: filteredPlacementCTCs,
+        data: placements,
         getCoreRowModel: getCoreRowModel(),
         manualSorting: true,
         enableMultiSort: false,
@@ -190,9 +155,9 @@ export default function PlacementCTCs() {
 
                             <select
                                 className="select select-bordered w-full max-w-xs m-3"
-                                value={yearRef}
+                                value={year}
                                 onChange={e => {
-                                    setYearRef(e.target.value)
+                                    setYear(e.target.value)
                                     setPage(0)
                                 }}
                             >
@@ -246,7 +211,7 @@ export default function PlacementCTCs() {
                         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
                         <p className="text-lg mt-4">Loading data...</p>
                     </div>
-                ) : filteredPlacementCTCs.length === 0 ? (
+                ) : placements.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-8 text-center">
                         <div className="text-6xl mb-4">📊</div>
                         <h3 className="text-2xl font-semibold mb-2">
@@ -284,7 +249,7 @@ export default function PlacementCTCs() {
                         )}
                         {/* Mobile UI */}
                         <div className="px-2 p-2 grid md:hidden sm:grid-cols-2 grid-cols-1 place-items-center">
-                            {filteredPlacementCTCs.map(placementCTC => (
+                            {placements.map(placementCTC => (
                                 <div
                                     className="card w-72 bg-base-100 text-base-content m-2"
                                     key={
@@ -302,48 +267,25 @@ export default function PlacementCTCs() {
                                         </p>
 
                                         <div className="flex-none">
+                                            {columns.map(([label, value]) =>
+                                                label === 'Company' ||
+                                                label === 'Campus' ? null : (
+                                                    <p
+                                                        className="m-1"
+                                                        key={label}
+                                                    >
+                                                        {label === 'Other'
+                                                            ? 'Monetary Value of Benefits'
+                                                            : label}
+                                                        :{' '}
+                                                        {display(
+                                                            value(placementCTC)
+                                                        )}
+                                                    </p>
+                                                )
+                                            )}
                                             <p className="m-1">
-                                                Base:{' '}
-                                                {placementCTC.base.toLocaleString(
-                                                    'en-IN'
-                                                )}
-                                            </p>
-                                            <p className="m-1">
-                                                Joining Bonus:{' '}
-                                                {placementCTC.joining_bonus.toLocaleString(
-                                                    'en-IN'
-                                                )}
-                                            </p>
-                                            <p className="m-1">
-                                                Relocation Bonus:{' '}
-                                                {placementCTC.relocation_bonus.toLocaleString(
-                                                    'en-IN'
-                                                )}
-                                            </p>
-                                            <p className="m-1">
-                                                Variable Bonus:{' '}
-                                                {placementCTC.variable_bonus.toLocaleString(
-                                                    'en-IN'
-                                                )}
-                                            </p>
-                                            <p className="m-1">
-                                                Monetary Value of Benefits:{' '}
-                                                {placementCTC.monetary_value_of_benefits.toLocaleString(
-                                                    'en-IN'
-                                                )}
-                                            </p>
-                                            <p className="m-1">
-                                                Desc: {placementCTC.description}
-                                            </p>
-                                            <p className="m-1">
-                                                Total CTC:{' '}
-                                                {(
-                                                    placementCTC.base +
-                                                    placementCTC.joining_bonus +
-                                                    placementCTC.relocation_bonus +
-                                                    placementCTC.variable_bonus +
-                                                    placementCTC.monetary_value_of_benefits
-                                                ).toLocaleString('en-IN')}
+                                                {placementCTC.description}
                                             </p>
                                         </div>
                                     </div>

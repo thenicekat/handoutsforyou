@@ -8,7 +8,6 @@ type Transaction = {
     id: string
     type: TransactionType
     name: string
-    detail?: string
     amount: number
     round?: string
 }
@@ -20,7 +19,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aryan Dalmia',
-        detail: '',
         amount: 500,
     },
     {
@@ -28,7 +26,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Kaushik Varma Viswaraju',
-        detail: '',
         amount: 500,
     },
     {
@@ -36,7 +33,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aditya Chandrakant Jagtap',
-        detail: '',
         amount: 100,
     },
     {
@@ -44,7 +40,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Krutika Misal',
-        detail: '',
         amount: 100,
     },
     {
@@ -52,7 +47,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aditya Rayaprolu',
-        detail: '',
         amount: 100,
     },
     {
@@ -60,7 +54,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Sruti',
-        detail: '',
         amount: 100,
     },
     {
@@ -68,7 +61,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aviral Dwivedi',
-        detail: '',
         amount: 50,
     },
     {
@@ -76,7 +68,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Pratyush Nair',
-        detail: '',
         amount: 50,
     },
     {
@@ -84,7 +75,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Umaang Khambhati',
-        detail: '',
         amount: 50,
     },
     {
@@ -92,7 +82,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Neil',
-        detail: '',
         amount: 50,
     },
     {
@@ -100,7 +89,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Harshal Shah',
-        detail: '',
         amount: 20,
     },
     // Second Round
@@ -109,7 +97,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Ankit Kumar Manna',
-        detail: '',
         amount: 51,
     },
     {
@@ -117,7 +104,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Kaushik Varma Viswaraju',
-        detail: '',
         amount: 1000,
     },
     {
@@ -125,7 +111,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Alekhya Kamasani',
-        detail: '',
         amount: 10,
     },
     {
@@ -133,7 +118,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Aditya Renake',
-        detail: '',
         amount: 100,
     },
     {
@@ -141,7 +125,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Druhin Sourya Datta',
-        detail: '',
         amount: 200,
     },
     {
@@ -149,7 +132,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Aman Ranjan',
-        detail: '',
         amount: 501,
     },
     {
@@ -157,7 +139,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Umaang Khambhati',
-        detail: '',
         amount: 301,
     },
     {
@@ -165,7 +146,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Pratyush Nair',
-        detail: '',
         amount: 200,
     },
     {
@@ -173,7 +153,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Vikrant Shrikant Jadhav',
-        detail: '',
         amount: 250,
     },
     {
@@ -181,7 +160,6 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Sidhant Sinha',
-        detail: '',
         amount: 20,
     },
 ]
@@ -192,7 +170,6 @@ const outFlowTransactions: Transaction[] = [
         type: 'outflow',
         round: '',
         name: 'Domain: 2025-2026',
-        detail: '',
         amount: 800,
     },
     {
@@ -200,7 +177,6 @@ const outFlowTransactions: Transaction[] = [
         type: 'outflow',
         round: '',
         name: 'Domain: 2026-2027',
-        detail: '',
         amount: 1601.16,
     },
 ]
@@ -237,11 +213,6 @@ function TransactionRow({ tx }: { tx: Transaction }) {
                 <p className="text-sm md:text-base font-medium text-white truncate">
                     {tx.name}
                 </p>
-                {tx.detail && (
-                    <p className="text-xs md:text-sm text-gray-300 truncate mt-0.5">
-                        {tx.detail}
-                    </p>
-                )}
             </div>
             <span
                 className={`text-sm md:text-base font-semibold tabular-nums whitespace-nowrap ${

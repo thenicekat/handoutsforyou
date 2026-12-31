@@ -141,12 +141,13 @@ test('placement search sorts across pages and caps results on the server', async
     const rows = Array.from({ length: 23 }, (_, i) => ({
         company: 'Example ' + i,
         base: i,
-        joining_bonus: i === 1 ? 100 : 0,
+        joining_bonus: i === 1 ? 100 : null,
         relocation_bonus: 0,
         variable_bonus: 0,
         monetary_value_of_benefits: 0,
     }))
-    const requests = mockDatabase([rows, rows, rows])
+    const fullBatch = Array(1000).fill(rows[0])
+    const requests = mockDatabase([rows, rows, rows, fullBatch, rows])
     const query = { year, sort: 'Total CTC', desc: 'true' }
     const first = await request(handler, 'GET', query)
     assert.equal(first.data.rows.length, 20)
@@ -172,7 +173,11 @@ test('placement search sorts across pages and caps results on the server', async
             422
         )
     }
-    assert.equal(requests.length, 3)
+    const nextBatch = await request(handler, 'GET', query)
+    assert.equal(nextBatch.data.rows[0].company, 'Example 1')
+    assert.equal(nextBatch.data.pages, 52)
+    assert.equal(new URL(requests[4].url).searchParams.get('offset'), '1000')
+    assert.equal(requests.length, 5)
     assert.ok(
         !new URL(requests[0].url).searchParams.get('select')?.includes('email')
     )

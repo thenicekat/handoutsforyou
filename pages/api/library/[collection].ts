@@ -52,7 +52,7 @@ async function loadLibrary(collection: keyof typeof collections) {
                 const key = createHash('sha256')
                     .update(file.id)
                     .digest('base64url')
-                links.set(key, drive.getDirectDownloadUrl(file.id))
+                links.set(key, file.downloadUrl)
                 file.id = key
                 file.downloadUrl = `/api/library/${collection}?file=${key}`
             }
@@ -104,7 +104,7 @@ export default withUser('GET', async (req, res) => {
         }
         return res.status(200).json({ error: false, message: 'success', data })
     } catch {
-        cache.delete(collection)
+        if (cache.get(collection) === entry) cache.delete(collection)
         return res
             .status(503)
             .json({ error: true, message: 'Unable to load library' })
