@@ -1,6 +1,7 @@
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
 import { useRouter } from 'next/router'
 import { useEffect } from 'react'
+import AdRecoveryFallback from './AdRecoveryFallback'
 
 const DISPLAY_SLOT = '6217320688'
 
@@ -29,6 +30,7 @@ export default function SiteDisplayAd() {
 
     return (
         <div className="w-full flex justify-center px-2 py-3 [&_.adsbygoogle]:mx-auto">
+            <AdRecoveryFallback />
             <ins
                 key={router.asPath}
                 className="adsbygoogle"
