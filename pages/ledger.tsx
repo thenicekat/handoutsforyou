@@ -8,6 +8,7 @@ type Transaction = {
     id: string
     type: TransactionType
     name: string
+    detail?: string
     amount: number
     round?: string
 }
@@ -19,6 +20,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aryan Dalmia',
+        detail: 'f20230124@hyderabad.bits-pilani.ac.in',
         amount: 500,
     },
     {
@@ -26,6 +28,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Kaushik Varma Viswaraju',
+        detail: 'f20240435@hyderabad.bits-pilani.ac.in',
         amount: 500,
     },
     {
@@ -33,6 +36,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aditya Chandrakant Jagtap',
+        detail: 'f20240127@hyderabad.bits-pilani.ac.in',
         amount: 100,
     },
     {
@@ -40,6 +44,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Krutika Misal',
+        detail: 'f20240889@hyderabad.bits-pilani.ac.in',
         amount: 100,
     },
     {
@@ -47,6 +52,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aditya Rayaprolu',
+        detail: 'f20230416@hyderabad.bits-pilani.ac.in',
         amount: 100,
     },
     {
@@ -54,6 +60,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Sruti',
+        detail: 'f20230285@hyderabad.bits-pilani.ac.in',
         amount: 100,
     },
     {
@@ -61,6 +68,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Aviral Dwivedi',
+        detail: 'f20240477@hyderabad.bits-pilani.ac.in',
         amount: 50,
     },
     {
@@ -68,6 +76,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Pratyush Nair',
+        detail: 'f20230160@hyderabad.bits-pilani.ac.in',
         amount: 50,
     },
     {
@@ -75,6 +84,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Umaang Khambhati',
+        detail: 'f20221339@hyderabad.bits-pilani.ac.in',
         amount: 50,
     },
     {
@@ -82,6 +92,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Neil',
+        detail: 'f20221407@hyderabad.bits-pilani.ac.in',
         amount: 50,
     },
     {
@@ -89,6 +100,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'First Round',
         name: 'Harshal Shah',
+        detail: 'f20230055@hyderabad.bits-pilani.ac.in',
         amount: 20,
     },
     // Second Round
@@ -97,6 +109,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Ankit Kumar Manna',
+        detail: 'f20240375@hyderabad.bits-pilani.ac.in',
         amount: 51,
     },
     {
@@ -104,6 +117,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Kaushik Varma Viswaraju',
+        detail: 'f20240435@hyderabad.bits-pilani.ac.in',
         amount: 1000,
     },
     {
@@ -111,6 +125,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Alekhya Kamasani',
+        detail: 'f20232008@hyderabad.bits-pilani.ac.in',
         amount: 10,
     },
     {
@@ -118,6 +133,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Aditya Renake',
+        detail: 'f20230112@hyderabad.bits-pilani.ac.in',
         amount: 100,
     },
     {
@@ -125,6 +141,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Druhin Sourya Datta',
+        detail: 'f20240182@hyderabad.bits-pilani.ac.in',
         amount: 200,
     },
     {
@@ -132,6 +149,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Aman Ranjan',
+        detail: 'f20220141@hyderabad.bits-pilani.ac.in',
         amount: 501,
     },
     {
@@ -139,6 +157,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Umaang Khambhati',
+        detail: 'f20221339@hyderabad.bits-pilani.ac.in',
         amount: 301,
     },
     {
@@ -146,6 +165,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Pratyush Nair',
+        detail: 'f20230160@hyderabad.bits-pilani.ac.in',
         amount: 200,
     },
     {
@@ -153,6 +173,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Vikrant Shrikant Jadhav',
+        detail: 'f20240368@hyderabad.bits-pilani.ac.in',
         amount: 250,
     },
     {
@@ -160,6 +181,7 @@ const inFlowTransactions: Transaction[] = [
         type: 'inflow',
         round: 'Second Round',
         name: 'Sidhant Sinha',
+        detail: 'f20250520@hyderabad.bits-pilani.ac.in',
         amount: 20,
     },
 ]
@@ -170,6 +192,7 @@ const outFlowTransactions: Transaction[] = [
         type: 'outflow',
         round: '',
         name: 'Domain: 2025-2026',
+        detail: '',
         amount: 800,
     },
     {
@@ -177,6 +200,7 @@ const outFlowTransactions: Transaction[] = [
         type: 'outflow',
         round: '',
         name: 'Domain: 2026-2027',
+        detail: '',
         amount: 1601.16,
     },
 ]
@@ -213,6 +237,11 @@ function TransactionRow({ tx }: { tx: Transaction }) {
                 <p className="text-sm md:text-base font-medium text-white truncate">
                     {tx.name}
                 </p>
+                {tx.detail && (
+                    <p className="text-xs md:text-sm text-gray-300 truncate mt-0.5">
+                        {tx.detail}
+                    </p>
+                )}
             </div>
             <span
                 className={`text-sm md:text-base font-semibold tabular-nums whitespace-nowrap ${
