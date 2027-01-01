@@ -1,11 +1,9 @@
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
-import { minorSlug } from '@/config/links'
 import { getMetaConfig } from '@/config/meta'
 import minorData from '@/config/minor_programs.json'
 import prereqsData from '@/public/prereqs.json'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -931,15 +929,9 @@ function GeneralInfoSection() {
     )
 }
 
-export default function Minors({
-    titles,
-    slug,
-}: {
-    titles: Record<string, string>
-    slug?: string
-}) {
+export default function Minors({ titles }: { titles: Record<string, string> }) {
     const minors: Minor[] = minorData.minors as Minor[]
-    const current = minors.find(m => minorSlug(m.name) === slug)
+    const [selectedIndex, setSelectedIndex] = useState(0)
     const [searchQuery, setSearchQuery] = useState('')
 
     const filteredMinors = useMemo(() => {
@@ -949,9 +941,9 @@ export default function Minors({
     }, [searchQuery, minors])
 
     const selectedMinor =
-        current && filteredMinors.includes(current)
-            ? current
-            : filteredMinors[0]
+        filteredMinors.length > 0
+            ? filteredMinors[selectedIndex] || filteredMinors[0]
+            : null
 
     const reqs = selectedMinor
         ? parseRequirements(selectedMinor.requirements_text)
@@ -959,15 +951,7 @@ export default function Minors({
 
     return (
         <>
-            {current ? (
-                <Meta
-                    path={`/minors/${slug}`}
-                    title={`BITS Pilani ${current.name}`}
-                    description={`Plan your ${current.name} at BITS Pilani. Check required courses, elective pools, prerequisites and unit requirements.`}
-                />
-            ) : (
-                <Meta {...getMetaConfig('minors')} />
-            )}
+            <Meta {...getMetaConfig('minors')} />
             <Menu />
 
             <div className="pb-12 px-4 md:px-8">
@@ -999,6 +983,7 @@ export default function Minors({
                                     value={searchQuery}
                                     onChange={e => {
                                         setSearchQuery(e.target.value)
+                                        setSelectedIndex(0)
                                     }}
                                     className="w-full px-4 py-2.5 bg-black/30 border border-white/15 rounded-lg text-sm text-white placeholder-gray-400 focus:outline-none focus:border-teal-500/50 focus:ring-1 focus:ring-teal-500/30 transition-all"
                                 />
@@ -1037,16 +1022,14 @@ export default function Minors({
                                         No minors found.
                                     </p>
                                 )}
-                                {filteredMinors.map(minor => {
+                                {filteredMinors.map((minor, idx) => {
                                     const isSelected =
                                         selectedMinor?.name === minor.name
                                     return (
-                                        <Link
+                                        <button
                                             key={minor.name}
-                                            href={`/minors/${minorSlug(minor.name)}`}
-                                            prefetch={false}
-                                            scroll={false}
-                                            onNavigate={() => {
+                                            onClick={() => {
+                                                setSelectedIndex(idx)
                                                 if (window.innerWidth < 1024) {
                                                     document
                                                         .getElementById(
@@ -1058,12 +1041,7 @@ export default function Minors({
                                                         })
                                                 }
                                             }}
-                                            aria-current={
-                                                current === minor
-                                                    ? 'page'
-                                                    : undefined
-                                            }
-                                            className={`block w-full text-left px-4 py-3 rounded-lg transition-all duration-200 group ${
+                                            className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 group ${
                                                 isSelected
                                                     ? 'bg-gradient-to-r from-teal-600/30 to-teal-500/15 border border-teal-500/30 shadow-lg shadow-teal-500/5'
                                                     : 'hover:bg-white/5 border border-transparent'
@@ -1091,7 +1069,7 @@ export default function Minors({
                                                     </span>
                                                 )}
                                             </div>
-                                        </Link>
+                                        </button>
                                     )
                                 })}
                             </div>

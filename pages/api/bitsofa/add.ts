@@ -1,13 +1,17 @@
-import { isArticleSlug } from '@/config/links'
 import { BlogPostRequest } from '@/types'
 import { withUser } from '@/utils/auth'
+import { isArticleSlug } from '@/utils/bitsofaHelperFunctions'
 import { googleDriveService } from '@/utils/googleDrive'
 import { Readable } from 'stream'
 
 export default withUser('POST', async (req, res, { email }) => {
     try {
-        const post: BlogPostRequest = req.body ?? {}
-        const { title, author, content, tags = [] } = post
+        const {
+            title,
+            author,
+            content,
+            tags = [],
+        }: BlogPostRequest = req.body ?? {}
 
         if (
             ![title, author, content].every(

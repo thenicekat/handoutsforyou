@@ -1,10 +1,13 @@
-import { articleSlugFromFile, isArticleSlug } from '@/config/links'
 import { Post } from '@/types'
 import { auth, drive, drive_v3 } from 'googleapis/build/src/apis/drive'
 import { Readable } from 'stream'
 
 import { ChronicleMap, GoogleDriveFile, GoogleDrivePSChronicles } from '@/types'
-import { convertGDriveDataToPost } from './bitsofaHelperFunctions'
+import {
+    articleSlugFromFile,
+    convertGDriveDataToPost,
+    isArticleSlug,
+} from './bitsofaHelperFunctions'
 
 type ListResult = { data: drive_v3.Schema$FileList }
 

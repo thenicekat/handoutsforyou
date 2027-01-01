@@ -10,14 +10,15 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 
 interface MetaProps extends Partial<MetaConfig> {
-    path?: string
     article?: Post
 }
 
-export default function Meta({ title, description, path, article }: MetaProps) {
+export default function Meta({ title, description, article }: MetaProps) {
     const { pathname } = useRouter()
     const page = publicPages[pathname] ?? defaultMetaConfig
-    const canonicalPath = path ?? (publicPages[pathname] ? pathname : undefined)
+    const canonicalPath = article
+        ? `/bitsofa/${article.slug}`
+        : publicPages[pathname] && pathname
     const canonical = canonicalPath && siteUrl + canonicalPath
     const pageTitle =
         (title ?? page.title) + (canonical && pathname !== '/' ? ' | h4u' : '')

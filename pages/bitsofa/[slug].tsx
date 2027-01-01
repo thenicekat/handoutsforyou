@@ -37,7 +37,6 @@ const PostPage = ({ post }: PostPageProps) => {
         <>
             <Meta
                 title={post.title}
-                path={`/bitsofa/${post.slug}`}
                 article={post}
                 description={
                     description || getMetaConfig('bitsofa').description

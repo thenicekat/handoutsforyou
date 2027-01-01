@@ -1,6 +1,4 @@
-import { minorSlug } from '@/config/links'
 import { publicPages, siteUrl } from '@/config/meta'
-import minorData from '@/config/minor_programs.json'
 import { buildSitemap } from '@/pages/sitemap.xml'
 import { isSearchCrawler } from '@/utils/antiScraping'
 import assert from 'node:assert/strict'
@@ -21,16 +19,13 @@ test('only public pages and valid published article paths appear in the sitemap'
         xml.matchAll(/<loc>(.*?)<\/loc>/g),
         match => match[1]
     )
-    const expected = [
-        ...Object.keys(publicPages),
-        ...minorData.minors.map(m => '/minors/' + minorSlug(m.name)),
-        '/bitsofa/guide',
-    ]
+    const expected = [...Object.keys(publicPages), '/bitsofa/guide']
     assert.deepEqual(
         urls,
         expected.map(path => siteUrl + path)
     )
-    assert.equal(urls.length, new Set(urls).size)
+    assert.ok(urls.includes(siteUrl + '/minors'))
+    assert.ok(!urls.some(url => url.startsWith(siteUrl + '/minors/')))
     assert.doesNotMatch(
         xml,
         /\/(?:api|confessions|error|ledger|leaderboard|add|contribute)\b/

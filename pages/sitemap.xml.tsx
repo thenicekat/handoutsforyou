@@ -1,13 +1,10 @@
-import { articleSlugFromFile, minorSlug } from '@/config/links'
 import { publicPages, siteUrl } from '@/config/meta'
-import minorData from '@/config/minor_programs.json'
+import { articleSlugFromFile } from '@/utils/bitsofaHelperFunctions'
 import { googleDriveService } from '@/utils/googleDrive'
 import type { GetServerSideProps } from 'next'
 
 export function buildSitemap(files: { name?: string | null }[]) {
     const paths = new Set(Object.keys(publicPages))
-    for (const { name } of minorData.minors)
-        paths.add('/minors/' + minorSlug(name))
     for (const { name } of files) {
         const slug = articleSlugFromFile(name)
         if (slug) paths.add('/bitsofa/' + slug)

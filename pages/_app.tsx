@@ -13,10 +13,7 @@ import { useAntiScraping } from '../hooks/useAntiScraping'
 export default function App({ Component, pageProps }: AppProps) {
     const router = useRouter()
     const path = router.pathname
-    const indexable =
-        publicPages[path] ||
-        path === '/bitsofa/[slug]' ||
-        path === '/minors/[slug]'
+    const indexable = publicPages[path] || path === '/bitsofa/[slug]'
 
     useAntiScraping()
 
