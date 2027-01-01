@@ -1,9 +1,12 @@
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
 import { defaultMetaConfig } from '@/config/meta'
+import { articlePath, publicPaths, siteUrl } from '@/config/seo'
 import { MetaConfig } from '@/types'
 import Head from 'next/head'
+import { useRouter } from 'next/router'
 
 interface MetaProps extends Partial<MetaConfig> {
+    articleSlug?: string
     children?: React.ReactNode
 }
 
@@ -12,8 +15,14 @@ export default function Meta({
     description,
     keywords,
     openGraph,
+    articleSlug,
     children,
 }: MetaProps) {
+    const { pathname } = useRouter()
+    const path = articleSlug
+        ? articlePath(articleSlug)
+        : publicPaths.includes(pathname) && pathname
+    const canonical = path && siteUrl + path
     const meta: MetaConfig = {
         ...defaultMetaConfig,
         title: title ?? defaultMetaConfig.title,
@@ -27,6 +36,7 @@ export default function Meta({
 
     return (
         <Head>
+            {canonical && <link rel="canonical" href={canonical} />}
             {meta.title && <title>{meta.title}</title>}
             {meta.description && (
                 <meta name="description" content={meta.description} />
@@ -88,7 +98,10 @@ export default function Meta({
                 <meta property="og:image" content={meta.openGraph.image} />
             )}
             {meta.openGraph?.url && (
-                <meta property="og:url" content={meta.openGraph.url} />
+                <meta
+                    property="og:url"
+                    content={canonical || meta.openGraph.url}
+                />
             )}
 
             {children}
