@@ -2,20 +2,12 @@ import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import { getMetaConfig } from '@/config/meta'
 import { resources } from '@/config/resourceGuides'
-import { placementYears } from '@/config/years_sems'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
 import { ReactNode, useEffect, useState } from 'react'
 
 export function hasResourceGuide(path: string) {
     return Object.hasOwn(resources, path)
-}
-
-function resourceMeta(path: string) {
-    if (path === '/zob/sicompanies') return getMetaConfig('si')
-    if (path === '/higherstudies/resources')
-        return getMetaConfig('higherstudies')
-    return getMetaConfig(path.slice(1))
 }
 
 const messages = {
@@ -35,8 +27,8 @@ export default function ResourcePage({
     path: string
     children: (props: Record<string, unknown>) => ReactNode
 }) {
-    const { title, description } = resourceMeta(path)
-    const { guide, related, endpoint = '/api/auth/check' } = resources[path]
+    const { guide, metaKey, endpoint = '/api/auth/check' } = resources[path]
+    const { title, description } = getMetaConfig(metaKey ?? path.slice(1))
     const [access, setAccess] = useState<Access>('pending')
 
     useEffect(() => {
@@ -73,10 +65,11 @@ export default function ResourcePage({
                     {title}
                 </h1>
                 <p className="mt-4 text-lg leading-relaxed">{description}</p>
-                {path === '/zob/ctcs' && (
-                    <p className="mt-3 text-sm text-teal-100">
-                        Placement seasons · {placementYears.join(' · ')}
-                    </p>
+                <p className="mt-4 leading-7 text-gray-100">{guide}</p>
+                {path === '/courses/prereqs' && (
+                    <Link href="/courses/prereqs/cascade" className="underline">
+                        Explore the prerequisite cascade
+                    </Link>
                 )}
                 <div className="my-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-black/25 p-5">
                     <p role="status" className="max-w-sm">
@@ -93,29 +86,6 @@ export default function ResourcePage({
                         {retry ? 'Try again' : 'Sign in with Google'}
                     </button>
                 </div>
-                {Object.entries(guide).map(([heading, text]) => (
-                    <section key={heading} className="mb-6">
-                        <h2 className="text-xl font-semibold">{heading}</h2>
-                        <p className="mt-2 leading-7 text-gray-100">{text}</p>
-                    </section>
-                ))}
-                <nav
-                    aria-label="Related resources"
-                    className="border-t border-white/30 pt-5"
-                >
-                    <h2 className="mb-2 text-xl font-semibold">
-                        Related resources
-                    </h2>
-                    {related.map(href => (
-                        <Link
-                            key={href}
-                            href={href}
-                            className="block py-1 text-teal-100 underline underline-offset-4"
-                        >
-                            {resourceMeta(href).title}
-                        </Link>
-                    ))}
-                </nav>
             </main>
         </>
     )

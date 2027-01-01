@@ -1,6 +1,5 @@
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
-import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { placementColumns } from '@/config/placementColumns'
 import { placementYears } from '@/config/years_sems'
@@ -44,7 +43,7 @@ export default function PlacementCTCs() {
                     .get('/api/zob/ctcs/get', {
                         signal,
                         params: {
-                            year: year,
+                            year,
                             q: input,
                             page,
                             sort: sorting[0]?.id,
@@ -285,7 +284,7 @@ export default function PlacementCTCs() {
                                                 )
                                             )}
                                             <p className="m-1">
-                                                {placementCTC.description}
+                                                Desc: {placementCTC.description}
                                             </p>
                                         </div>
                                     </div>
@@ -364,7 +363,6 @@ export default function PlacementCTCs() {
                     <button>close</button>
                 </form>
             </dialog>
-            <CustomToastContainer containerId="placementCTCs" />
         </>
     )
 }
