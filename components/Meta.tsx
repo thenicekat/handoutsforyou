@@ -1,82 +1,40 @@
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
-import {
-    defaultMetaConfig,
-    publicPages,
-    siteName,
-    siteUrl,
-} from '@/config/meta'
-import { MetaConfig, Post } from '@/types'
+import { defaultMetaConfig } from '@/config/meta'
+import { MetaConfig } from '@/types'
 import Head from 'next/head'
-import { useRouter } from 'next/router'
 
 interface MetaProps extends Partial<MetaConfig> {
-    article?: Post
+    children?: React.ReactNode
 }
 
-export default function Meta({ title, description, article }: MetaProps) {
-    const { pathname } = useRouter()
-    const page = publicPages[pathname] ?? defaultMetaConfig
-    const canonicalPath = article
-        ? `/bitsofa/${article.slug}`
-        : publicPages[pathname] && pathname
-    const canonical = canonicalPath && siteUrl + canonicalPath
-    const pageTitle =
-        (title ?? page.title) + (canonical && pathname !== '/' ? ' | h4u' : '')
-    const summary = description ?? page.description
-    const image = siteUrl + '/images/icon-512.png'
-    const schema =
-        pathname === '/'
-            ? {
-                  '@context': 'https://schema.org',
-                  '@type': 'WebSite',
-                  name: siteName,
-                  alternateName: ['h4u', 'Handouts For You'],
-                  url: canonical,
-              }
-            : article
-              ? {
-                    '@context': 'https://schema.org',
-                    '@type': 'Article',
-                    headline: article.title,
-                    description: summary,
-                    mainEntityOfPage: canonical,
-                    author: article.authors.map(name => ({
-                        '@type': 'Person',
-                        name,
-                    })),
-                    datePublished: article.date || undefined,
-                    publisher: {
-                        '@type': 'Organization',
-                        name: siteName,
-                        url: siteUrl,
-                    },
-                }
-              : null
+export default function Meta({
+    title,
+    description,
+    keywords,
+    openGraph,
+    children,
+}: MetaProps) {
+    const meta: MetaConfig = {
+        ...defaultMetaConfig,
+        title: title ?? defaultMetaConfig.title,
+        description: description ?? defaultMetaConfig.description,
+        keywords: keywords ?? defaultMetaConfig.keywords,
+        openGraph: {
+            ...defaultMetaConfig.openGraph,
+            ...openGraph,
+        },
+    }
+
     return (
         <Head>
-            <title>{pageTitle}</title>
-            <meta name="description" content={summary} />
-            {canonical && (
-                <link key="canonical" rel="canonical" href={canonical} />
+            {meta.title && <title>{meta.title}</title>}
+            {meta.description && (
+                <meta name="description" content={meta.description} />
             )}
-            {canonical && <meta property="og:url" content={canonical} />}
-            <meta
-                property="og:type"
-                content={article ? 'article' : 'website'}
-            />
-            <meta property="og:site_name" content={siteName} />
-            <meta property="og:title" content={pageTitle} />
-            <meta property="og:description" content={summary} />
-            <meta property="og:image" content={image} />
-            <meta name="twitter:card" content="summary" />
-            {schema && (
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: JSON.stringify(schema).replace(/</g, '\\u003c'),
-                    }}
-                />
+            {meta.keywords && meta.keywords.length > 0 && (
+                <meta name="keywords" content={meta.keywords.join(', ')} />
             )}
+
             {/* Icon Tags */}
             <meta name="handoutsforyou" content="handoutsforyou" />
             <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -92,7 +50,7 @@ export default function Meta({ title, description, article }: MetaProps) {
             <meta name="theme-color" content="#000000" />
 
             <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
-            <link rel="manifest" href="/manifest.json" />
+            <link rel="manifest" href="manifest.json" />
 
             <link rel="shortcut icon" href="/images/favicon.ico" />
             <link rel="icon" href="/images/favicon.ico" />
@@ -115,6 +73,25 @@ export default function Meta({ title, description, article }: MetaProps) {
                 name="google-adsense-account"
                 content={`ca-${ADSENSE_PUBLISHER_ID}`}
             />
+
+            {/* Open Graph Tags */}
+            {meta.openGraph?.title && (
+                <meta property="og:title" content={meta.openGraph.title} />
+            )}
+            {meta.openGraph?.description && (
+                <meta
+                    property="og:description"
+                    content={meta.openGraph.description}
+                />
+            )}
+            {meta.openGraph?.image && (
+                <meta property="og:image" content={meta.openGraph.image} />
+            )}
+            {meta.openGraph?.url && (
+                <meta property="og:url" content={meta.openGraph.url} />
+            )}
+
+            {children}
         </Head>
     )
 }

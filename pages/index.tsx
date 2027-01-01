@@ -170,9 +170,9 @@ export default function Home() {
             <div className="container mx-auto px-4 py-12">
                 {/* Hero Section with Stats */}
                 <div className="text-center mb-16">
-                    <h1 className="text-3xl md:text-4xl font-bold text-white mb-4">
+                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
                         Your Comprehensive Resource Hub.
-                    </h1>
+                    </h2>
                     <p className="text-lg text-gray-300 mb-8 max-w-3xl mx-auto">
                         Everything you need for your journey @ BITS.
                     </p>
@@ -236,9 +236,9 @@ export default function Home() {
                         >
                             {/* Category Header */}
                             <div className="bg-gradient-to-r from-gray-900 to-gray-800 p-6 text-white">
-                                <h2 className="text-xl font-bold mb-2">
+                                <h3 className="text-xl font-bold mb-2">
                                     {category.title}
-                                </h2>
+                                </h3>
                                 <p className="text-gray-300 text-sm leading-relaxed">
                                     {category.description}
                                 </p>

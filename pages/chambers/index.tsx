@@ -35,11 +35,11 @@ export default function Chambers() {
             </div>
             <div>
                 <div className="flex justify-center">
-                    <p className="text-lg text-primary m-5 max-w-2xl">
+                    <h1 className="text-lg text-primary m-5 max-w-2xl">
                         This is a list of all the professors of hyderabad campus
                         and their chamber numbers. If you would like to correct
                         the information here, please contact us.
-                    </p>
+                    </h1>
                 </div>
 
                 <div className="grid md:grid-cols-3 place-items-center p-5 gap-4">

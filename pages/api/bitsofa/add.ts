@@ -1,25 +1,13 @@
 import { BlogPostRequest } from '@/types'
 import { withUser } from '@/utils/auth'
-import { isArticleSlug } from '@/utils/bitsofaHelperFunctions'
 import { googleDriveService } from '@/utils/googleDrive'
 import { Readable } from 'stream'
 
 export default withUser('POST', async (req, res, { email }) => {
     try {
-        const {
-            title,
-            author,
-            content,
-            tags = [],
-        }: BlogPostRequest = req.body ?? {}
+        const { title, author, content, tags = [] }: BlogPostRequest = req.body
 
-        if (
-            ![title, author, content].every(
-                value => typeof value === 'string' && value.trim()
-            ) ||
-            !Array.isArray(tags) ||
-            !tags.every(tag => typeof tag === 'string')
-        ) {
+        if (!title || !author || !content) {
             return res.status(400).json({
                 message: 'Missing required fields: title, author, or content',
                 error: true,
@@ -33,19 +21,12 @@ export default withUser('POST', async (req, res, { email }) => {
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '')
 
-        if (!isArticleSlug(slug)) {
-            return res.status(422).json({
-                message: 'Please choose a different article title.',
-                error: true,
-            })
-        }
-
         const markdownContent = `---
-title: ${JSON.stringify(title)}
-author: ${JSON.stringify(author)}
+title: "${title}"
+author: "${author}"
 email: "${email}"
 date: "${currentDate}"
-tags: ${JSON.stringify(tags)}
+tags: [${tags.map(tag => `"${tag}"`).join(', ')}]
 ---
 
 ${content}
@@ -53,10 +34,11 @@ ${content}
 
         const fileName = `${slug}.md`
 
-        await googleDriveService.uploadArticle(
-            fileName,
-            Readable.from([markdownContent])
-        )
+        const contentStream = new Readable()
+        contentStream.push(markdownContent)
+        contentStream.push(null)
+
+        await googleDriveService.uploadArticle(fileName, contentStream)
 
         return res.status(200).json({
             message: 'Submission uploaded successfully',

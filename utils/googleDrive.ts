@@ -3,11 +3,7 @@ import { auth, drive, drive_v3 } from 'googleapis/build/src/apis/drive'
 import { Readable } from 'stream'
 
 import { ChronicleMap, GoogleDriveFile, GoogleDrivePSChronicles } from '@/types'
-import {
-    articleSlugFromFile,
-    convertGDriveDataToPost,
-    isArticleSlug,
-} from './bitsofaHelperFunctions'
+import { convertGDriveDataToPost } from './bitsofaHelperFunctions'
 
 type ListResult = { data: drive_v3.Schema$FileList }
 
@@ -261,54 +257,102 @@ export class GoogleDriveService {
         }
     }
 
-    private async readArticle(fileId: string, slug: string) {
-        const { data }: { data: unknown } = await this.drive.files.get(
-            { fileId, alt: 'media' },
-            { responseType: 'text' }
-        )
-        if (typeof data !== 'string' || !data.trim()) return null
-        return convertGDriveDataToPost(data, slug)
+    /**
+     * Get all articles
+     */
+    async getArticles(rootFolderId: string): Promise<Post[]> {
+        try {
+            const articles: Post[] = []
+
+            const files = await this.listFiles(rootFolderId)
+
+            for (const file of files) {
+                if (file.id && file.name) {
+                    try {
+                        const content = await this.drive.files.get({
+                            fileId: file.id,
+                            alt: 'media',
+                        })
+
+                        if (!content.data) continue
+
+                        const post: Post = await convertGDriveDataToPost(
+                            content.data as string
+                        )
+
+                        articles.push(post)
+                    } catch (error) {
+                        console.error(
+                            `Error processing file ${file.name}:`,
+                            error
+                        )
+                        continue
+                    }
+                }
+            }
+
+            return articles
+        } catch (error) {
+            throw new Error(
+                `Failed to get articles: ${error instanceof Error ? error.message : 'Unknown error'}`
+            )
+        }
     }
 
+    /**
+     * Get article summaries for listing pages (excludes full content body).
+     */
     async getArticleSummaries(rootFolderId: string): Promise<Post[]> {
-        const files = await this.listFiles(rootFolderId, 'id, name')
-        const summaries: Post[] = []
-        for (const file of files) {
-            const slug = articleSlugFromFile(file.name)
-            if (!file.id || !slug) continue
-            try {
-                const post = await this.readArticle(file.id, slug)
-                if (post)
-                    summaries.push({
-                        ...post,
-                        content: post.content.slice(0, 400),
-                    })
-            } catch (error) {
-                console.error(`Error processing file ${slug}:`, error)
-            }
-        }
-        return summaries
+        const articles = await this.getArticles(rootFolderId)
+        return articles.map(post => ({
+            ...post,
+            content: post.content.slice(0, 400),
+        }))
     }
 
     async getArticle(slug: string): Promise<Post | null> {
-        if (!isArticleSlug(slug)) return null
-        await this.initializeAuth()
-        const { GOOGLE_DRIVE_BITSOFA_FOLDER_ID } = process.env
+        try {
+            await this.initializeAuth()
+            const { GOOGLE_DRIVE_BITSOFA_FOLDER_ID } = process.env
 
-        if (!GOOGLE_DRIVE_BITSOFA_FOLDER_ID) {
-            throw new Error('GOOGLE_DRIVE_BITSOFA_FOLDER_ID is not set')
+            if (!GOOGLE_DRIVE_BITSOFA_FOLDER_ID) {
+                throw new Error('GOOGLE_DRIVE_BITSOFA_FOLDER_ID is not set')
+            }
+
+            const fileName = `${slug}.md`
+            const response = await this.drive.files.list({
+                q: `'${GOOGLE_DRIVE_BITSOFA_FOLDER_ID}' in parents and name = '${fileName}' and trashed = false`,
+                fields: 'files(id, name)',
+                supportsAllDrives: true,
+                includeItemsFromAllDrives: true,
+            })
+
+            const files = response.data.files || []
+
+            if (files.length === 0) {
+                return null
+            }
+
+            const file = files[0]
+
+            if (!file.id) {
+                return null
+            }
+
+            const content = await this.drive.files.get({
+                fileId: file.id,
+                alt: 'media',
+            })
+
+            if (!content.data) {
+                return null
+            }
+
+            return await convertGDriveDataToPost(content.data as string, slug)
+        } catch (error) {
+            console.error(`Error fetching article with slug "${slug}":`, error)
+            return null
         }
-
-        const fileName = `${slug}.md`
-        const response = await this.drive.files.list({
-            q: `'${GOOGLE_DRIVE_BITSOFA_FOLDER_ID}' in parents and name = '${fileName}' and trashed = false`,
-            fields: 'files(id, name)',
-            supportsAllDrives: true,
-            includeItemsFromAllDrives: true,
-        })
-
-        const fileId = response.data.files?.[0]?.id
-        return fileId ? this.readArticle(fileId, slug) : null
     }
 
     async uploadArticle(

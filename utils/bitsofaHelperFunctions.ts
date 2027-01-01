@@ -5,24 +5,9 @@ import remarkParseFrontmatter from 'remark-parse-frontmatter'
 
 import { Post } from '@/types'
 
-export function isArticleSlug(slug: string) {
-    return slug !== 'contribute' && /^[a-z0-9][a-z0-9_-]{0,199}$/.test(slug)
-}
-
-export function articleSlugFromFile(name?: string | null) {
-    if (!name?.endsWith('.md')) return null
-    const slug = name.slice(0, -3)
-    return isArticleSlug(slug) ? slug : null
-}
-
-function strings(value: unknown): string[] {
-    const values = Array.isArray(value) ? value : [value]
-    return values.filter(item => typeof item === 'string')
-}
-
 export async function convertGDriveDataToPost(
     fileContent: string,
-    slug: string
+    slug: string | null = null
 ): Promise<Post> {
     const processedContent = await remark()
         .use(remarkFrontmatter)
@@ -34,12 +19,20 @@ export async function convertGDriveDataToPost(
 
     const postContent = fileContent.replace(/^---\s*\n[\s\S]*?\n---\s*\n/, '')
 
+    const postSlug =
+        slug ||
+        frontmatter.title
+            ?.toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/[^\w-]/g, '') ||
+        ''
+
     return {
-        slug,
-        title: typeof frontmatter.title === 'string' ? frontmatter.title : slug,
-        authors: strings(frontmatter.authors ?? frontmatter.author),
-        date: typeof frontmatter.date === 'string' ? frontmatter.date : '',
-        content: postContent,
-        tags: strings(frontmatter.tags),
+        slug: postSlug,
+        title: frontmatter.title || '',
+        authors: frontmatter.authors || [],
+        date: frontmatter.date || '',
+        content: String(postContent),
+        tags: frontmatter.tags || [],
     }
 }

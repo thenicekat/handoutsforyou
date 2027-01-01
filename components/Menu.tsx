@@ -46,9 +46,9 @@ const Menu = ({ doNotShowMenu }: MenuProps) => {
                 <div className="flex items-center justify-between h-16 px-4 md:px-6">
                     <div className="flex items-center">
                         <Link href="/" className="flex items-center">
-                            <span className="text-lg font-semibold text-black dark:text-white">
+                            <h1 className="text-lg font-semibold text-black dark:text-white">
                                 h4u.
-                            </span>
+                            </h1>
                         </Link>
                     </div>
 

@@ -1,7 +1,6 @@
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
 import { getMetaConfig } from '@/config/meta'
-import Link from 'next/link'
 
 export default function PS() {
     const psResources = {
@@ -57,12 +56,15 @@ export default function PS() {
                             </h2>
                             <p>{psResources.chronicles.description}</p>
                             <div className="card-actions justify-end">
-                                <Link
+                                <button
                                     className="btn btn-primary"
-                                    href={psResources.chronicles.link}
+                                    onClick={() => {
+                                        window.location.href =
+                                            psResources.chronicles.link
+                                    }}
                                 >
                                     Explore Chronicles
-                                </Link>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -83,13 +85,15 @@ export default function PS() {
                                     </h3>
                                     <p>{resource.description}</p>
                                     <div className="card-actions justify-end">
-                                        <Link
+                                        <button
                                             className="btn btn-primary"
-                                            href={resource.link}
-                                            aria-label={`View ${resource.title}`}
+                                            onClick={() => {
+                                                window.location.href =
+                                                    resource.link
+                                            }}
                                         >
                                             View
-                                        </Link>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -112,13 +116,15 @@ export default function PS() {
                                     </h3>
                                     <p>{resource.description}</p>
                                     <div className="card-actions justify-end">
-                                        <Link
+                                        <button
                                             className="btn btn-primary"
-                                            href={resource.link}
-                                            aria-label={`View ${resource.title}`}
+                                            onClick={() => {
+                                                window.location.href =
+                                                    resource.link
+                                            }}
                                         >
                                             View
-                                        </Link>
+                                        </button>
                                     </div>
                                 </div>
                             </div>

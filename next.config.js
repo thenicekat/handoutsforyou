@@ -2,15 +2,6 @@
 const nextConfig = {
     reactStrictMode: true,
 
-    async headers() {
-        return [
-            {
-                source: '/api/:path*',
-                headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
-            },
-        ]
-    },
-
     async redirects() {
         if (process.env.MAINTENANCE === '1') {
             return [

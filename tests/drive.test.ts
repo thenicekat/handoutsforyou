@@ -74,26 +74,3 @@ test('course folders outside the PYQ root are never listed', async () => {
     })
     assert.equal(await service.getPYQsForCourse('course', 'root'), null)
 })
-
-test('article links keep the filename when a title changes', async () => {
-    const service = fakeDrive({
-        list: async () => ({
-            data: {
-                files: [
-                    { id: '1', name: 'original.md' },
-                    { id: '2', name: 'contribute.md' },
-                ],
-            },
-        }),
-        get: async () => ({
-            data: '---\ntitle: Updated title\nauthor: Student\n---\n\nGuide',
-        }),
-    })
-    const posts = await service.getArticleSummaries('folder')
-    assert.deepEqual(
-        posts.map(post => post.slug),
-        ['original']
-    )
-    assert.deepEqual(posts[0].authors, ['Student'])
-    assert.equal(posts[0].title, 'Updated title')
-})

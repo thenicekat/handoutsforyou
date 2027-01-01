@@ -16,31 +16,59 @@ export const getStaticPaths: GetStaticPaths = async () => {
 }
 
 export const getStaticProps: GetStaticProps = async ({ params }) => {
-    const slug = params?.slug
-    if (typeof slug !== 'string') return { notFound: true }
-    const post = await googleDriveService.getArticle(slug)
-    if (!post) return { notFound: true, revalidate: 300 }
-    return { props: { post }, revalidate: 3600 }
+    try {
+        const slug = params?.slug as string
+        if (!slug) {
+            return {
+                props: {
+                    post: null,
+                },
+            }
+        }
+
+        const post = await googleDriveService.getArticle(slug)
+        if (!post) {
+            return {
+                props: {
+                    post: null,
+                },
+            }
+        }
+
+        return {
+            props: {
+                post,
+            },
+            revalidate: 60 * 60 * 24 * 90, // Regenerate article every 90 days.
+        }
+    } catch (error) {
+        console.error('Error fetching post:', error)
+        return {
+            props: {
+                post: null,
+            },
+        }
+    }
 }
 
 const PostPage = ({ post }: PostPageProps) => {
-    const excerpt = post.content
-        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/[#*`_>]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-    const description =
-        excerpt.length > 160
-            ? excerpt.slice(0, 157).replace(/\s+\S*$/, '') + '…'
-            : excerpt
+    if (!post) {
+        return (
+            <>
+                <Meta title="Post not found | handoutsforyou." />
+                <Menu />
+                <div className="text-white min-h-screen pt-16 flex items-center justify-center">
+                    <h1 className="text-4xl font-bold">Post not found</h1>
+                </div>
+            </>
+        )
+    }
+
     return (
         <>
             <Meta
-                title={post.title}
-                article={post}
-                description={
-                    description || getMetaConfig('bitsofa').description
-                }
+                title={`${post.title} | handoutsforyou.`}
+                keywords={getMetaConfig('bitsofa').keywords.concat(post.tags)}
             />
             <Menu />
             <div className="text-white min-h-screen flex flex-col">
