@@ -1,6 +1,7 @@
 import '../styles/globals.css'
 
 import { ADSENSE_PUBLISHER_ID } from '@/config/adsense'
+import { isSearchCrawler } from '@/utils/antiScraping'
 import type { AppProps } from 'next/app'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
@@ -19,7 +20,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
     useEffect(() => {
         if (process.env.NODE_ENV === 'development') return
-        if (typeof window === 'undefined') return
+        if (isSearchCrawler(navigator.userAgent)) return
 
         const disableDevtool = require('disable-devtool')
         disableDevtool()
