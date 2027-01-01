@@ -1,5 +1,7 @@
+import JsonLd from '@/components/JsonLd'
 import Menu from '@/components/Menu'
 import Meta from '@/components/Meta'
+import { defaultMetaConfig } from '@/config/meta'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import CountUp from 'react-countup'
@@ -164,6 +166,14 @@ export default function Home() {
     return (
         <>
             <Meta />
+            <JsonLd
+                data={{
+                    '@type': 'WebSite',
+                    name: 'HandoutsForYou',
+                    alternateName: 'h4u',
+                    url: defaultMetaConfig.openGraph?.url,
+                }}
+            />
 
             <Menu doNotShowMenu={true} />
             {/* Main Content */}
