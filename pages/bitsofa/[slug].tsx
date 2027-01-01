@@ -67,6 +67,7 @@ const PostPage = ({ post }: PostPageProps) => {
     return (
         <>
             <Meta
+                articleSlug={post.slug}
                 title={`${post.title} | handoutsforyou.`}
                 keywords={getMetaConfig('bitsofa').keywords.concat(post.tags)}
             />
