@@ -16,7 +16,8 @@ async function request(
     handler: ReturnType<typeof withUser>,
     method: string,
     query: NextApiRequest['query'] = {},
-    body?: unknown
+    body?: unknown,
+    url?: string
 ) {
     const headers = new Map<string, string>()
     const replies: BaseResponseData[] = []
@@ -34,7 +35,7 @@ async function request(
         },
     }
     await handler(
-        { method, query, body } as NextApiRequest,
+        { method, query, body, url } as NextApiRequest,
         res as unknown as NextApiResponse<BaseResponseData>
     )
     assert.equal(replies.length, 1)
@@ -188,4 +189,48 @@ test('cutoff edit checks ownership in the update', async () => {
     const params = new URL(requests[0].url).searchParams
     assert.equal(params.get('id'), 'eq.42')
     assert.equal(params.get('email'), 'eq.' + email)
+})
+
+test('campus and alumni aliases share a read limit with Retry-After', async () => {
+    const handler = withUser('GET', async (_req, res) => {
+        res.status(200).json({ error: false, message: 'ok' })
+    })
+    const read = () =>
+        request(handler, 'GET', {}, undefined, '/api/zob/ctcs/get?year=2026')
+    const start = Date.UTC(2026, 0, 1, 0, 0, 43)
+    const originalNow = Date.now
+    try {
+        Date.now = () => start
+        auth.getServerSession = async () => ({
+            user: { email: 'f20219999@hyderabad.bits-pilani.ac.in' },
+        })
+        for (let i = 0; i < 15; i++) assert.equal((await read()).status, 200)
+        auth.getServerSession = async () => ({
+            user: { email: 'f20219999h@alumni.bits-pilani.ac.in' },
+        })
+        const denied = await read()
+        assert.equal(denied.status, 429)
+        assert.equal(denied.headers.get('Retry-After'), '17')
+        const open = withUser('POST', async () =>
+            assert.fail('blocked request reached handler')
+        )
+        const file = await request(
+            open,
+            'POST',
+            {},
+            undefined,
+            '/api/zob/resources/score/?id=1'
+        )
+        assert.equal(file.status, 429)
+        assert.equal(
+            (await request(handler, 'GET', {}, undefined, '/api/auth/check'))
+                .status,
+            200
+        )
+        Date.now = () => start + 17000
+        assert.equal((await read()).status, 200)
+    } finally {
+        Date.now = originalNow
+        auth.getServerSession = signedIn
+    }
 })
