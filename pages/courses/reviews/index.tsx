@@ -79,10 +79,6 @@ export default function Reviews() {
     }
 
     useEffect(() => {
-        axiosInstance.get('/api/auth/check').catch(() => {})
-    }, [])
-
-    useEffect(() => {
         localStorage.setItem('h4u_course', course)
         localStorage.setItem('h4u_prof', prof)
     }, [course, prof])

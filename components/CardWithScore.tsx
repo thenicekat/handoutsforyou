@@ -12,18 +12,22 @@ type Props = {
 }
 
 export default function CardWithScore({ resource, incrementEP }: Props) {
-    const incrementScore = async (id: number, shouldOpen: boolean) => {
+    async function openResource(action: 'view' | 'copy') {
         try {
-            const res = await axiosInstance.post(`${incrementEP}?id=${id}`)
-            const data = res.data
-            if (data.error) {
-                toast(data.message)
-            } else {
-                if (shouldOpen) window.open(data.data[0].link, '_blank')
+            const { data } = await axiosInstance.post(
+                `${incrementEP}?id=${resource.id}`
+            )
+            const link = data.data[0].link
+            if (action === 'view') {
+                window.open(link, '_blank', 'noopener,noreferrer')
+                return
             }
-        } catch (error) {
-            console.error('Error incrementing score:', error)
-            toast('Failed to increment score')
+            await navigator.clipboard.writeText(link)
+            toast.info('Link copied!')
+        } catch {
+            toast.error(
+                'Unable to open or copy this resource. Please try again later.'
+            )
         }
     }
 
@@ -45,21 +49,15 @@ export default function CardWithScore({ resource, incrementEP }: Props) {
                 <div className="flex">
                     <button
                         className="btn btn-sm btn-primary m-1"
-                        onClick={() => {
-                            toast.info('Opening resource!')
-                            incrementScore(resource.id, true)
-                        }}
+                        onClick={() => openResource('view')}
                     >
                         View
                     </button>
 
                     <button
                         className="btn btn-sm btn-primary m-1"
-                        onClick={() => {
-                            incrementScore(resource.id, false)
-                            navigator.clipboard.writeText(resource.link)
-                            toast.info('Link copied!')
-                        }}
+                        aria-label="Copy link"
+                        onClick={() => openResource('copy')}
                     >
                         <DocumentDuplicateIcon className="w-5 h-5" />
                     </button>

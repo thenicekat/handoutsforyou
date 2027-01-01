@@ -5,84 +5,21 @@ import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import { useResources } from '@/hooks/useResources'
 import { PlacementChroniclesByCampus, SIChroniclesByCampus } from '@/types'
-import { googleDriveService } from '@/utils/googleDrive'
 import { LinkIcon, PlusCircleIcon } from '@heroicons/react/24/solid'
-import { GetStaticProps } from 'next'
 import Link from 'next/link'
 import { useState } from 'react'
-
-export const getStaticProps: GetStaticProps = async () => {
-    try {
-        const placementChroniclesFolderId =
-            process.env.GOOGLE_DRIVE_PLACEMENT_CHRONICLES_FOLDER_ID
-        const siChroniclesFolderId =
-            process.env.GOOGLE_DRIVE_SI_CHRONICLES_FOLDER_ID
-
-        if (!siChroniclesFolderId) {
-            throw new Error(
-                'GOOGLE_DRIVE_SI_CHRONICLES_FOLDER_ID environment variable is not set'
-            )
-        }
-
-        if (!placementChroniclesFolderId) {
-            throw new Error(
-                'GOOGLE_DRIVE_PLACEMENT_CHRONICLES_FOLDER_ID environment variable is not set'
-            )
-        }
-
-        const [puChronicles, siChronicles] = await Promise.all([
-            googleDriveService.getPlacementChronicles(
-                placementChroniclesFolderId
-            ),
-            googleDriveService.getSIChronicles(siChroniclesFolderId),
-        ])
-
-        return {
-            props: {
-                puChronicles,
-                siChronicles,
-            },
-            revalidate: 24 * 3600, // Regenerate list of placement and SI chronicles every 24 hours.
-        }
-    } catch (error) {
-        console.error('Error fetching placement chronicles:', error)
-        return {
-            props: {
-                puChronicles: {},
-                siChronicles: {},
-                error: 'Failed to fetch placement chronicles from Google Drive',
-            },
-            revalidate: 300, // Try again in 5 minutes on error.
-        }
-    }
-}
 
 export default function Placement({
     puChronicles,
     siChronicles,
-    error,
 }: {
     puChronicles: PlacementChroniclesByCampus
     siChronicles: SIChroniclesByCampus
-    error?: string
 }) {
     const [input, setInput] = useState('')
     const { resources, isLoading, setQuery } = useResources(
         '/api/zob/resources/get'
     )
-
-    if (error) {
-        return (
-            <div className="grid place-items-center min-h-screen">
-                <div className="text-center">
-                    <h1 className="text-2xl text-red-500 mb-4">
-                        Error Loading Placement Chronicles
-                    </h1>
-                    <p className="text-gray-600">{error}</p>
-                </div>
-            </div>
-        )
-    }
 
     return (
         <>

@@ -1,5 +1,4 @@
 import { HandoutsPerYearProps } from '@/types'
-import Link from 'next/link'
 import { useMemo } from 'react'
 
 export default function HandoutsPerYear({
@@ -45,17 +44,14 @@ export default function HandoutsPerYear({
                                         {semester}
                                     </button>
 
-                                    <Link
+                                    <a
+                                        className="btn btn-sm"
                                         href={handout.downloadUrl}
                                         target="_blank"
+                                        rel="noreferrer"
                                     >
-                                        <button
-                                            className="btn btn-sm"
-                                            tabIndex={-1}
-                                        >
-                                            View
-                                        </button>
-                                    </Link>
+                                        View
+                                    </a>
                                 </div>
                             </div>
                         </div>

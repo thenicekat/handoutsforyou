@@ -135,6 +135,131 @@ function mockDatabase(responses: unknown[]) {
     return requests
 }
 
+test('placement search sorts across pages and caps results on the server', async () => {
+    const { default: handler } = await import('@/pages/api/zob/ctcs/get')
+    const { placementYears } = await import('@/config/years_sems')
+    const year = placementYears[0]
+    const rows = Array.from({ length: 23 }, (_, i) => ({
+        company: 'Example ' + i,
+        base: i,
+        joining_bonus: i === 1 ? 100 : null,
+        relocation_bonus: 0,
+        variable_bonus: 0,
+        monetary_value_of_benefits: 0,
+    }))
+    const fullBatch = Array(1000).fill(rows[0])
+    const requests = mockDatabase([rows, rows, rows, fullBatch, rows])
+    const query = { year, sort: 'Total CTC', desc: 'true' }
+    const first = await request(handler, 'GET', query)
+    assert.equal(first.data.rows.length, 20)
+    assert.equal(first.data.rows[0].company, 'Example 1')
+    assert.equal(first.data.pages, 2)
+    assert.equal(
+        (await request(handler, 'GET', { ...query, page: '1' })).data.rows
+            .length,
+        3
+    )
+    assert.equal(
+        (await request(handler, 'GET', { year, q: 'EXAMPLE 22' })).data.rows
+            .length,
+        1
+    )
+    for (const bad of [
+        { sort: 'constructor' },
+        { page: '-1' },
+        { year: ['other'] },
+    ]) {
+        assert.equal(
+            (await request(handler, 'GET', { year, ...bad })).status,
+            422
+        )
+    }
+    const nextBatch = await request(handler, 'GET', query)
+    assert.equal(nextBatch.data.rows[0].company, 'Example 1')
+    assert.equal(nextBatch.data.pages, 52)
+    assert.equal(new URL(requests[4].url).searchParams.get('offset'), '1000')
+    assert.equal(requests.length, 5)
+    assert.ok(
+        !new URL(requests[0].url).searchParams.get('select')?.includes('email')
+    )
+})
+
+test('resource lists omit direct links and opening one returns only its link', async () => {
+    const list = await import('@/pages/api/zob/resources/get')
+    const open = await import('@/pages/api/zob/resources/score')
+    const link = 'https://example.org/resource'
+    const requests = mockDatabase([[], [{ score: 0 }], [{ link, email }]])
+    await request(list.default, 'GET')
+    assert.doesNotMatch(
+        new URL(requests[0].url).searchParams.get('select')!,
+        /link|email/
+    )
+    const result = await request(open.default, 'POST', { id: '1' })
+    assert.deepEqual(result.data, [{ link }])
+    assert.equal(new URL(requests[2].url).searchParams.get('select'), 'link')
+})
+
+test('library data stays protected on cache hits and never lists Drive URLs or IDs', async () => {
+    const { googleDriveService } = await import('@/utils/googleDrive')
+    const { default: handler } = await import(
+        '@/pages/api/library/[collection]'
+    )
+    const original = googleDriveService.getHandouts
+    const folder = process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID
+    process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID = 'test'
+    googleDriveService.getHandouts = async () => ({
+        term: [
+            {
+                name: 'Course',
+                id: 'private-id',
+                createdTime: '2025-01-01',
+                downloadUrl: 'https://drive.google.com/private-id',
+            },
+        ],
+    })
+    try {
+        const result = await request(handler, 'GET', { collection: 'handouts' })
+        assert.equal(result.status, 200)
+        assert.doesNotMatch(
+            JSON.stringify(result.data),
+            /private-id|drive\.google/
+        )
+        const file = result.data.handoutsMap.term[0]
+        assert.match(file.downloadUrl, /^\/api\/library\/handouts\?file=/)
+        assert.equal(
+            (
+                await request(handler, 'GET', {
+                    collection: 'handouts',
+                    file: 'bogus',
+                })
+            ).status,
+            404
+        )
+        auth.getServerSession = async () => null
+        for (const collection of ['handouts', 'ps', 'placements', 'prereqs']) {
+            assert.equal(
+                (await request(handler, 'GET', { collection })).status,
+                401
+            )
+        }
+        assert.equal(
+            (
+                await request(handler, 'GET', {
+                    collection: 'handouts',
+                    file: file.id,
+                })
+            ).status,
+            401
+        )
+    } finally {
+        googleDriveService.getHandouts = original
+        auth.getServerSession = signedIn
+        if (folder === undefined)
+            delete process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID
+        else process.env.GOOGLE_DRIVE_HANDOUTS_FOLDER_ID = folder
+    }
+})
+
 test('cutoffs stop at the final partial page and redact private rows', async () => {
     const requests = mockDatabase([
         Array.from({ length: 1000 }, (_, id) => ({

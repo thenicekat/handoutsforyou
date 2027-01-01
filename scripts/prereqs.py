@@ -10,7 +10,7 @@ import re
 
 def main():
     csv_file_path = os.path.join(os.path.dirname(__file__), 'prereqs.csv')
-    output_file_path = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'public', 'prereqs.json'))
+    output_file_path = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'config', 'prereqs.json'))
 
     if not os.path.exists(csv_file_path):
         print(f"Error: '{csv_file_path}' not found. Please ensure it is in the scripts/ folder.")

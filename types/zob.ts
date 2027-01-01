@@ -1,13 +1,12 @@
 export type PlacementCTC = {
     company: string
-    campus: string
-    academic_year: string
-    base: number
-    joining_bonus: number
-    relocation_bonus: number
-    variable_bonus: number
-    monetary_value_of_benefits: number
-    description: string
+    campus: string | null
+    base: number | null
+    joining_bonus: number | null
+    relocation_bonus: number | null
+    variable_bonus: number | null
+    monetary_value_of_benefits: number | null
+    description: string | null
 }
 
 export type SI_Company = {

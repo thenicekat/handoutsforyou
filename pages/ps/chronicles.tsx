@@ -3,69 +3,12 @@ import Meta from '@/components/Meta'
 import CustomToastContainer from '@/components/ToastContainer'
 import { getMetaConfig } from '@/config/meta'
 import type { GoogleDrivePSChronicles } from '@/types'
-import axiosInstance from '@/utils/axiosCache'
-import { googleDriveService } from '@/utils/googleDrive'
-import { GetStaticProps } from 'next'
-import { useEffect } from 'react'
-
-export const getStaticProps: GetStaticProps = async () => {
-    try {
-        const psFolderId = process.env.GOOGLE_DRIVE_PS_CHRONICLES_FOLDER_ID
-
-        if (!psFolderId) {
-            throw new Error(
-                'GOOGLE_DRIVE_PS_CHRONICLES_FOLDER_ID environment variable is not set'
-            )
-        }
-
-        const psChronicles =
-            await googleDriveService.getPSChronicles(psFolderId)
-
-        return {
-            props: {
-                psChronicles,
-            },
-            revalidate: 24 * 60 * 60, // Regenerate list of PS chronicles every 24 hours.
-        }
-    } catch (error) {
-        console.error('Error fetching PS chronicles:', error)
-        return {
-            props: {
-                psChronicles: { ps1: [], ps2: [] },
-                error: 'Failed to fetch PS chronicles from Google Drive',
-            },
-            revalidate: 300, // Try again in 5 minutes on error.
-        }
-    }
-}
 
 export default function PSChroniclesPage({
     psChronicles,
-    error,
 }: {
     psChronicles: GoogleDrivePSChronicles
-    error?: string
 }) {
-    useEffect(() => {
-        async function checkAuth() {
-            await axiosInstance.get('/api/auth/check')
-        }
-        checkAuth()
-    }, [])
-
-    if (error) {
-        return (
-            <div className="grid place-items-center min-h-screen">
-                <div className="text-center">
-                    <h1 className="text-2xl text-red-500 mb-4">
-                        Error Loading PS Chronicles
-                    </h1>
-                    <p className="text-gray-600">{error}</p>
-                </div>
-            </div>
-        )
-    }
-
     return (
         <>
             <Meta {...getMetaConfig('ps/chronicles')} />
