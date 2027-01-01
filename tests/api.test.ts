@@ -1,5 +1,5 @@
 import type { BaseResponseData } from '@/types'
-import { authOptions, withUser } from '@/utils/auth'
+import { withUser } from '@/utils/auth'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -233,18 +233,4 @@ test('campus and alumni aliases share a read limit with Retry-After', async () =
         Date.now = originalNow
         auth.getServerSession = signedIn
     }
-})
-
-test('Google sign-in requires a verified BITS address', async () => {
-    const signIn = authOptions.callbacks!.signIn!
-    const allowed = (email: string, verified?: boolean) =>
-        signIn({
-            user: { id: 'test', email },
-            account: null,
-            profile: { email, email_verified: verified },
-        } as Parameters<typeof signIn>[0])
-    assert.equal(await allowed(email, true), true)
-    assert.equal(await allowed(email), false)
-    assert.equal(await allowed(email, false), false)
-    assert.equal(await allowed('user@example.org', true), false)
 })

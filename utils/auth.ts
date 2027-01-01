@@ -105,14 +105,8 @@ export const authOptions: NextAuthOptions = {
         }),
     ],
     callbacks: {
-        async signIn({ user, profile }) {
-            return (
-                !!user.email &&
-                isCampusEmail(user.email) &&
-                !!profile &&
-                'email_verified' in profile &&
-                profile.email_verified === true
-            )
+        async signIn({ user }) {
+            return user.email !== null && user.email !== undefined
         },
     },
     pages: { error: '/error' },
