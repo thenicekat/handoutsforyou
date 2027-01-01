@@ -1,3 +1,4 @@
+import JsonLd from '@/components/JsonLd'
 import reactMarkdownComponentConfig from '@/components/ReactMarkdownComponent'
 import { Post } from '@/types'
 import ReactMarkdown from 'react-markdown'
@@ -6,6 +7,17 @@ import remarkGfm from 'remark-gfm'
 const PostDetail = ({ post }: { post: Post }) => {
     return (
         <article className="bg-gray-800 max-w-6xl mx-auto p-8 rounded-lg border border-gray-700 min-h-screen">
+            <JsonLd
+                data={{
+                    '@type': 'Article',
+                    headline: post.title,
+                    author: post.authors.map(name => ({
+                        '@type': 'Person',
+                        name,
+                    })),
+                    datePublished: post.date || undefined,
+                }}
+            />
             <div className="mb-6">
                 <p className="text-md text-gray-400">Created on: {post.date}</p>
                 <h1 className="md:text-5xl my-2 text-4xl font-bold">
